@@ -8,8 +8,8 @@ Open **Build/MarkSix.exe** in Windows, or add this folder in Unity Hub using **U
 
 | Input | Action |
 | --- | --- |
-| Space or Enter | Start, pause, resume or draw again |
-| R | Reload the rack |
+| Space or Enter | Start, pause, resume or open a fresh round |
+| R | Reset the machine and clear this round’s tickets |
 | C or the camera name | Cycle through shots |
 | 1–6 | Director, studio, chamber, overhead, rail, orbit |
 | 7 | Inspect the loading tubes. Press 1 to return to the Director. |
@@ -17,9 +17,20 @@ Open **Build/MarkSix.exe** in Windows, or add this folder in Unity Hub using **U
 | 1× button | Cycle through normal, double and quadruple speed |
 | H | Hide or show the overlay |
 | M | Mute or unmute |
-| Esc | Quit the player |
+| F2 | Toggle machine controls |
+| Esc | Close the panel or quit the player |
 
 The left rail fills from the center outwards. The right rail holds the extra ball. The bottom strip lists numbers in draw order.
+
+## Simulated tickets
+
+Open [Tickets](Preview/Buy.jpg) before starting. Choose six numbers for a single or seven to 49 for a multiple. Quick pick replaces your selection with the same number of random picks, with a minimum of six. A multiple covers every six-number subset. For example, eight numbers make 28 lines at HK$10 each or HK$5 each with the half-unit option. Copies repeat the entire selection. Add more slips for different selections.
+
+Review or delete purchases in [My slips](Preview/Tickets.jpg). Starting locks sales, including simulated public sales. The [prize panel](Preview/Pool.jpg) reports winning units, dividends, total winnings and net return. A half unit pays half the dividend. Reset and New round discard the current book. All amounts are fictional and stored in memory only.
+
+The [HKJC entry guide](https://is.hkjc.com/aosbs/help/en/mk6_guide.html) provides the seven match categories, 54% fund, fixed awards, snowball deduction, top three splits and first division minimum. This simulation starts with 2.4–12 million public lines and adds sales every 0.75 seconds. Public wins are sampled jointly as independent uniform full-unit lines after the draw. A random HK$0–30 million bonus goes to first division. The model rounds top dividends down to dollars and omits cross-division adjustments and carryovers. Minimum and fixed payouts can require simulated subsidies. Machine seeds reproduce the balls only.
+
+The [debug panel](Preview/Tune.jpg) changes pressure, intake suction, clearing jet strength and rail drag live. Initial mixing applies at the next start. Pickup delay applies when the next ball settles. Tuning persists across rounds until restored or the app exits.
 
 ## How it works
 

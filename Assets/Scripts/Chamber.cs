@@ -70,13 +70,13 @@ public partial class DrawMachine
             // rolls across the seat. The jet acts on positions, never IDs.
             if(jet.sqrMagnitude>0 && suction>0){
                 float side=Smooth(.5f+Vector3.Dot(radial,jet));
-                v+=Step*suction*(jet*24+Vector3.up*(side*jet.magnitude*51));
-                suction*=1-side*jet.magnitude;
+                v+=Step*suction*jetStrength*(jet*24+Vector3.up*(side*jet.magnitude*51));
+                suction*=1-side*jet.magnitude*Mathf.Min(1,jetStrength);
             }
             // Keep the longer blower cycle as a fallback.
             if(Open && phase>2 && Mathf.Repeat(phase-2,2)<.32f)suction=0;
             float pressure=wind*airPressure*(1-suction);
-            v-=Step*suction*(radial*32+v*8);
+            v-=Step*suction*(radial*suctionStrength+v*8);
             if(pulseAge[i]>=PulseDuration && pressure>0 && q.y<-.86f && v.y<1 &&
                random.NextDouble()<Step*17*pressure){
                 pulseAge[i]=0;

@@ -90,7 +90,7 @@ public partial class DrawMachine
             if(InRace(i)){
                 // Diverter at the crown directs the extra ball to the right.
                 if(p[i].y>1.60f)v.x+=Step*(result.Count==6?10:-10);
-                v/=1+Step*(.29f+.19f*v.magnitude+(p[i].y< -1?1.4f:0));
+                v/=1+Step*railDrag*(.29f+.19f*v.magnitude+(p[i].y< -1?1.4f:0));
             }else v/=1+Step*1.8f;
             velocity[i]=v;
             p[i]+=v*Step;
@@ -125,7 +125,7 @@ public partial class DrawMachine
         if(settled<.23f)return;
         result.Add(id+1);
         lastReveal=clock;
-        nextPickup=clock+3.5f;
+        nextPickup=clock+pickupDelay;
         carrier=-1;
         passage=Passage.Intake;
         Play(chime,.38f,result.Count==7?1.5f:1+.059f*(result.Count-1));

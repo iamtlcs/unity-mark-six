@@ -48,6 +48,7 @@ public partial class DrawMachine : MonoBehaviour
     public void ResetDraw(int key, bool silent=false)
     {
         testing=silent;
+        if(!silent)NewBook();
         random=key==0?new Random(Guid.NewGuid().GetHashCode()):new Random(key);
         ticks=quietTicks=0;
         budget=0;
@@ -77,6 +78,10 @@ public partial class DrawMachine : MonoBehaviour
     public void StartDraw()
     {
         if(finished) ResetDraw(seed,testing);
+        if(!testing){
+            book.Close();
+            if(page!=Page.Tune)ShowPage(Page.Closed);
+        }
         running=true;
         ticks=-RackSeconds*StepsPerSecond;
         clock=ticks*Step;
@@ -91,6 +96,10 @@ public partial class DrawMachine : MonoBehaviour
     }
     void Update()
     {
+        if(book!=null && !book.locked && Time.unscaledTime>=nextSale){
+            nextSale=Time.unscaledTime+.75f;
+            book.Sales();
+        }
         Controls();
         if(running && !paused) Advance(Mathf.Min(.12f,Time.deltaTime)*speed);
         else Pose();
@@ -132,7 +141,11 @@ public partial class DrawMachine : MonoBehaviour
             if(quietTicks<StepsPerSecond/10 && clock<lastReveal+7)return;
             running=false;
             finished=true;
-            if(!testing)blower.Stop();
+            if(!testing){
+                blower.Stop();
+                book.Settle(result);
+                if(page!=Page.Tune)ShowPage(Page.Pool);
+            }
         }
     }
     void Pose()

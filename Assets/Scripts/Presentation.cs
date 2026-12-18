@@ -55,6 +55,7 @@ public partial class DrawMachine
     }
     void Toggle()
     {
+        if(finished){ResetDraw(seed);return;}
         if(!running){StartDraw();return;}
         paused=!paused;
         foreach(var source in new[]{blower,mechanisms,impacts}){
@@ -68,13 +69,20 @@ public partial class DrawMachine
     }
     void Controls()
     {
+        if(Input.GetKeyDown(KeyCode.Escape)){
+            if(page!=Page.Closed)ShowPage(Page.Closed);else Application.Quit();
+            return;
+        }
+        if(editing && !hide)return;
+        if(Input.GetKeyDown(KeyCode.F2)){hide=false;ShowPage(page==Page.Tune?Page.Closed:Page.Tune);}
         if(Input.GetKeyDown(KeyCode.Space)||Input.GetKeyDown(KeyCode.Return)) Toggle();
         if(Input.GetKeyDown(KeyCode.R)) ResetDraw(seed);
         if(Input.GetKeyDown(KeyCode.C)) NextCamera();
         if(Input.GetKeyDown(KeyCode.M)) Sound();
         if(Input.GetKeyDown(KeyCode.H)) hide=!hide;
-        if(Input.GetKeyDown(KeyCode.Escape)) Application.Quit();
+
         for(int i=0;i<names.Length;i++)if(Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i)))cameraMode=(Shot)i;
+        if(!hide && page!=Page.Closed)return;
         float wheel=Input.mouseScrollDelta.y;
         if(Input.GetMouseButton(1) || wheel!=0){
             cameraMode=Shot.Orbit;
@@ -122,6 +130,7 @@ public partial class DrawMachine
         float scale=Mathf.Min(Screen.height/810f,Screen.width/1170f);
         GUI.matrix=Matrix4x4.Scale(new Vector3(scale,scale,1));
         float x=Screen.width/scale/2,y=Screen.height/scale-96;
+        Desk(x);
         Tile(new Rect(x-547,y,1094,72),Dark,18);
         string status=finished?"COMPLETE":paused?"PAUSED":!running?"READY":clock<0?"LOADED":clock<1.62f?"LOADING":carrier<0?(result.Count<7?"MIXING":"FINISHING"):RollingBall==0?"LIFTING":"ROLLING";
         Text(new Rect(x-543,y+9,124,28),"MARK SIX",19,Light);
@@ -137,7 +146,7 @@ public partial class DrawMachine
             Tile(new Rect(cx-q,y+36-q,2*q,2*q),drawn?Light:Dark,q);
             Text(new Rect(cx-22,y,44,72),drawn?result[i].ToString():extra?"EX":"–",drawn?22:extra?13:19,drawn?Dark:extra?Gold:Faint);
         }
-        if(Button(new Rect(x+35,y+14,130,44),!running?(finished?"Draw again":"Start draw"):paused?"Resume":"Pause",true))Toggle();
+        if(Button(new Rect(x+35,y+14,130,44),!running?(finished?"New round":"Start draw"):paused?"Resume":"Pause",true))Toggle();
         if(Button(new Rect(x+175,y+14,75,44),"Reset"))ResetDraw(seed);
         if(Button(new Rect(x+260,y+14,115,44),names[(int)cameraMode]))NextCamera();
         if(Button(new Rect(x+385,y+14,57,44),speed+"×"))speed=speed==1?2:speed==2?4:1;
