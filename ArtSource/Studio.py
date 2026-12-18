@@ -119,19 +119,22 @@ drum('Elevator','Piston',0,0,-2.86,.105,2.95)
 sweep('Seat','Piston',.115,.039,.036,(0,0,-1.38),False)
 drum('Seat face','Piston',0,0,-1.387,.116,.02,.003)
 group('04 • Loading magazine')
-for i in range(8):
-    x=(i-3.5)*.258
-    box('Baffle','Crystal',x,.46,2.28,.012,.284,1.91,.003)
-    box('Polished edge','Crystal',x,.318,2.28,.022,.021,1.91,.006)
-for y in [.313,.608]:
-    box('Safety shield','Crystal',0,y,2.28,1.828,.011,1.916,.003)
-    box('Latch bar','Inox',0,y,1.361,1.86,.027,.041)
-box('Cover','Crystal',0,.46,3.245,1.842,.333,.033)
-box('Release','Gate',0,.46,1.382,1.82,.29,.019,.004)
+# Five open acrylic tubes with a common retracting floor. The final tube
+# has the same height but only carries balls 41–49.
+for i in range(5):
+    x=(i-2)*.274
+    sweep('Tube %d'%(i+1),'Crystal',.130,.008,2.46,(x,.46,2.625),False,b=.0015)
+    for z in (1.405,3.845):
+        sweep('Collar','Inox',.131,.010,.012,(x,.46,z),False,b=.002)
+for y in [.308,.612]:
+    box('Latch bar','Inox',0,y,1.358,1.46,.022,.032,.005)
+box('Cover','Crystal',0,.46,3.869,1.464,.344,.028,.008)
+box('Release','Gate',0,.46,1.382,1.40,.29,.019,.004)
 for s in [-1,1]:
-    box('Bracket','Crystal',s*.915,.46,1.16,.068,.166,.54)
-    for z in [1.351,3.2]:
-        drum('Cap screw','Chrome',s*.879,.298,z,.032,.044,.004,True)
+    box('Bracket','Crystal',s*.717,.46,1.16,.046,.20,.54)
+    box('Support','Crystal',s*.717,.46,2.63,.035,.265,2.46,.005)
+    for z in [1.358,3.842]:
+        drum('Cap screw','Chrome',s*.716,.303,z,.024,.037,.004,True)
 group('05 • Twin delivery tracks')
 for r,w,d,y,m in [(1.81,.09,.32,-.745,'Pearl'),(1.809,.078,.018,-.578,'Chrome'),(1.811,.068,.022,-.916,'Inox'),(1.667,.286,.02,-.59,'Crystal'),(1.664,.279,.014,-.906,'Crystal')]:
     # Feed opening on the rear acrylic wall.

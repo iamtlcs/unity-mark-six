@@ -2,17 +2,18 @@ using UnityEngine;
 
 public partial class DrawMachine
 {
-    public enum Shot { Director, Studio, Chamber, Overhead, Rail, Orbit }
+    public enum Shot { Director, Studio, Chamber, Overhead, Rail, Orbit, Rack }
     public Shot cameraMode;
     float yaw, tilt=6, distance=8;
-    readonly string[] names={"Director","Studio","Chamber","Overhead","Rail","Orbit"};
+    readonly string[] names={"Director","Studio","Chamber","Overhead","Rail","Orbit","Rack"};
     void FrameCamera()
     {
         Shot view=cameraMode;
         int index=carrier>=0?result.Count:Mathf.Max(0,result.Count-1);
         float since=clock-lastReveal;
         if(view==Shot.Director){
-            if(clock<1.62f || finished || (result.Count==7 && since>=1.91f))view=Shot.Studio;
+            if(clock<0)view=Shot.Rack;
+            else if(clock<1.62f || finished || (result.Count==7 && since>=1.91f))view=Shot.Studio;
             else if(since<1.91f || (RollingBall!=0 && RemainingArc<1.25f)) view=Shot.Rail;
             else if(result.Count<7 && phase> -1.35f && phase<1.05f) view=Shot.Overhead;
             else view=Shot.Chamber;
@@ -20,10 +21,14 @@ public partial class DrawMachine
         Vector3 focus=Vector3.zero, eye;
         float height;
         switch(view){
+            case Shot.Rack:
+                focus=new Vector3(0,2.53f,.46f);
+                eye=new Vector3(0,5.5f,-6.1f);
+                height=3.08f;break;
             case Shot.Studio:
-                focus=new Vector3(-.94f,-.06f,0);
+                focus=new Vector3(-.94f,.22f,0);
                 eye=new Vector3(-2.65f+.35f*Mathf.Sin(clock*.34f),1.08f,-11);
-                height=8.05f;break;
+                height=8.52f;break;
             case Shot.Chamber:
                 eye=new Vector3(.88f*Mathf.Sin(clock*.7f),.58f,-8.45f);
                 height=4.79f;
@@ -69,7 +74,7 @@ public partial class DrawMachine
         if(Input.GetKeyDown(KeyCode.M)) Sound();
         if(Input.GetKeyDown(KeyCode.H)) hide=!hide;
         if(Input.GetKeyDown(KeyCode.Escape)) Application.Quit();
-        for(int i=0;i<6;i++)if(Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i)))cameraMode=(Shot)i;
+        for(int i=0;i<names.Length;i++)if(Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i)))cameraMode=(Shot)i;
         float wheel=Input.mouseScrollDelta.y;
         if(Input.GetMouseButton(1) || wheel!=0){
             cameraMode=Shot.Orbit;
@@ -80,7 +85,7 @@ public partial class DrawMachine
             distance=Mathf.Clamp(distance-wheel*.54f,3.1f,14);
         }
     }
-    void NextCamera(){cameraMode=(Shot)(((int)cameraMode+1)%6);}
+    void NextCamera(){cameraMode=(Shot)(((int)cameraMode+1)%names.Length);}
     static Color Hex(string hex){ColorUtility.TryParseHtmlString("#"+hex,out var c);return c;}
     static readonly Color Dark=Hex("121823F5"), Gold=Hex("F6CA81"), Light=Hex("F5F7FF"), Faint=Hex("B8C0CF");
     public static Color Paint(int number)
@@ -118,7 +123,7 @@ public partial class DrawMachine
         GUI.matrix=Matrix4x4.Scale(new Vector3(scale,scale,1));
         float x=Screen.width/scale/2,y=Screen.height/scale-96;
         Tile(new Rect(x-547,y,1094,72),Dark,18);
-        string status=finished?"COMPLETE":paused?"PAUSED":!running?"READY":clock<1.62f?"LOADING":carrier<0?(result.Count<7?"MIXING":"FINISHING"):phase<Release?"LIFTING":"ROLLING";
+        string status=finished?"COMPLETE":paused?"PAUSED":!running?"READY":clock<0?"LOADED":clock<1.62f?"LOADING":carrier<0?(result.Count<7?"MIXING":"FINISHING"):phase<Release?"LIFTING":"ROLLING";
         Text(new Rect(x-543,y+9,124,28),"MARK SIX",19,Light);
         Text(new Rect(x-543,y+36,124,24),status,12,Gold);
         Tile(new Rect(x-415,y+16,1,40),Hex("4E5664"),0);

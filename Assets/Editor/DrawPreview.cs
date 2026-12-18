@@ -15,9 +15,10 @@ public static class DrawPreview
         var pixels=new Texture2D(rt.width,rt.height,TextureFormat.RGB24,false);
         draw.lens.targetTexture=rt;
         draw.ResetDraw(131,true);
-        for(int frame=0;frame<600;frame++){
+        int intro=DrawMachine.RackSeconds*30;
+        for(int frame=0;frame<600+intro;frame++){
             if(frame==30)draw.StartDraw();
-            if(frame==405)draw.Advance(48f);
+            if(frame==405+intro)draw.Advance(48f);
             if(frame>=30)draw.Advance(1f/30);
             draw.lens.Render();
             RenderTexture.active=rt;

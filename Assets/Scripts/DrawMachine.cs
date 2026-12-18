@@ -15,15 +15,17 @@ public partial class DrawMachine : MonoBehaviour
     [Range(1,12)] public float mixingSeconds = 4;
     public int seed;
 
-    const float Radius=.122f, Limit=1.5f-Radius, Step=1f/120, Cycle=9.25f, Track=1.643f;
+    const int StepsPerSecond=120;
+    const float Radius=.122f, Limit=1.5f-Radius, Step=1f/StepsPerSecond, Cycle=9.25f, Track=1.643f;
     readonly Vector3[] p=new Vector3[49], velocity=new Vector3[49], spin=new Vector3[49];
     readonly Vector4[] centers=new Vector4[49];
     readonly Quaternion[] rotation=new Quaternion[49];
-    readonly int[] order=new int[49];
+    public const int RackSeconds=2;
     readonly bool[] taken=new bool[49], inside=new bool[49];
     readonly List<int> result=new List<int>(7);
     Random random;
-    int ticks;
+    readonly Vector3[] settlingPositions=new Vector3[49];
+    int ticks,quietTicks;
     double budget;
     float clock, nextSound, impact, speed=1, phase, wind, lastReveal;
     bool running, paused, muted, finished, hide, testing;
@@ -48,21 +50,18 @@ public partial class DrawMachine : MonoBehaviour
     {
         testing=silent;
         random=key==0?new Random(Guid.NewGuid().GetHashCode()):new Random(key);
-        ticks=0;
+        ticks=quietTicks=0;
         budget=0;
         clock=nextSound=impact=phase=wind=0;
         lastReveal=-100;
         running=finished=paused=false;
         carrier=-1;
         result.Clear();
-        for(int i=0;i<49;i++){
-            int j=random.Next(i+1);
-            order[i]=order[j]; order[j]=i;
-        }
-        for(int i=0;i<49;i++){
-            int id=order[i];
-            p[id]=new Vector3((i%7-3)*.258f,1.515f+.249f*(i/7),.46f);
-            rotation[id]=Quaternion.Euler(0,Range(-12,12),Range(-11,11));
+        // Viewed from the front, each decade fills one tube from the gate up.
+        for(int id=0;id<balls.Length;id++){
+            int tube=id/10, row=id%10;
+            p[id]=new Vector3((tube-2)*.274f,1.3915f+Radius+row*Diameter,.46f);
+            rotation[id]=Quaternion.Euler(20,Range(-6,6),Range(-9,9));
             spin[id]=Vector3.zero;
             pulseAge[id]=PulseDuration;
             velocity[id]=Vector3.zero;
@@ -76,7 +75,9 @@ public partial class DrawMachine : MonoBehaviour
     {
         if(finished) ResetDraw(seed,testing);
         running=true;
-        if(!testing){ blower.volume=0; blower.Play(); Play(latch,.62f); }
+        ticks=-RackSeconds*StepsPerSecond;
+        clock=ticks*Step;
+        Pose();
     }
     void Play(AudioClip clip,float level,float pitch=1)
     {
@@ -102,12 +103,30 @@ public partial class DrawMachine : MonoBehaviour
     void Tick()
     {
         clock=++ticks*Step;
+        if(clock<0)return;
+        if(ticks==0 && !testing){
+            blower.volume=0;
+            blower.Play();
+            Play(latch,.62f);
+        }
         phase=clock-Begin-result.Count*Cycle;
         wind=Mathf.SmoothStep(0,1,(clock-.5f)/.85f)*(1-Mathf.SmoothStep(0,1,(clock-Begin-6*Cycle-3)/2));
         if(result.Count<7 && carrier<0 && phase>=0)Capture();
+        if(result.Count==7)Array.Copy(p,settlingPositions,p.Length);
         Mix();
         if(carrier>=0) Deliver();
         if(result.Count==7 && clock>Begin+6*Cycle+7.5f){
+            // The last pile can still be settling. Wait for a tenth of a second
+            // of quiet motion before freezing the drum, with a limit for jitter.
+            const float tolerance=.04f*Step;
+            quietTicks++;
+            for(int i=0;i<p.Length;i++){
+                if((p[i]-settlingPositions[i]).sqrMagnitude>tolerance*tolerance){
+                    quietTicks=0;
+                    break;
+                }
+            }
+            if(quietTicks<StepsPerSecond/10 && clock<Begin+6*Cycle+11)return;
             running=false;
             finished=true;
             if(!testing)blower.Stop();

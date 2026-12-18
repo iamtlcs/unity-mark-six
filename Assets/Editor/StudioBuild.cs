@@ -169,6 +169,25 @@ public static class StudioBuild
         return bounds;
     }
 
+    static void VerifyRack(DrawMachine draw)
+    {
+        // Check the rendered number as well as the transform assigned to it.
+        var columns=draw.balls.GroupBy(b=>b.position.x).OrderBy(group=>group.Key).ToArray();
+        if(columns.Length!=5)throw new Exception("Expected five loading tubes");
+        for(int tube=0;tube<5;tube++){
+            var column=columns[tube].OrderBy(b=>b.position.y).ToArray();
+            if(column.Length!=(tube==4?9:10))throw new Exception($"Wrong count in tube {tube+1}");
+            for(int row=0;row<column.Length;row++){
+                Transform ball=column[row];
+                int n=tube*10+row+1;
+                float label=ball.GetComponent<MeshRenderer>().sharedMaterial.GetFloat("_Index");
+                var target=new Vector3((tube-2)*.274f,1.5135f+row*.244f,.46f);
+                if(ball!=draw.balls[n-1] || label!=n || Vector3.Distance(ball.position,target)>.0001f)
+                    throw new Exception($"Expected ball {n} in tube {tube+1}, row {row+1}");
+            }
+        }
+    }
+
     static void VerifyRolling(DrawMachine draw)
     {
         draw.ResetDraw(131,true);
@@ -240,9 +259,11 @@ public static class StudioBuild
             RenderTexture.active=null;
             File.WriteAllBytes("Preview/"+name+".jpg",image.EncodeToJPG(94));
         }
+        VerifyRack(draw);
         Render("Studio");
         draw.StartDraw();
-        draw.Advance(3);Render("Mixing");
+        Render("Rack");
+        draw.Advance(DrawMachine.RackSeconds+3);Render("Mixing");
         draw.Advance(3);Render("Pickup");
         draw.Advance(1.5f);Render("Lift");
         draw.Advance(4.53333f);Render("FirstBall");
@@ -252,7 +273,10 @@ public static class StudioBuild
         VerifyRolling(draw);
         for(int seed=1;seed<=12;seed++){
             draw.ResetDraw(seed,true);
+            VerifyRack(draw);
             draw.StartDraw();
+            draw.Advance(DrawMachine.RackSeconds+1.2f);
+            if(draw.balls.Any(b=>b.position.magnitude>1.39f))throw new Exception($"Rack failed to empty in draw {seed}");
             draw.Advance(80);
             if(!draw.Complete || draw.Result.Distinct().Count()!=7)throw new Exception("Draw "+seed+" failed");
             for(int k=0;k<7;k++){
