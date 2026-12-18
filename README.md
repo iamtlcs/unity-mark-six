@@ -54,3 +54,11 @@ Select **Mark Six** in the scene to set air pressure, initial mixing time or cam
 - To regenerate the movie, run Unity with `-batchmode -quit -force-d3d11 -projectPath "%CD%" -executeMethod DrawPreview.Render` in the project directory, then run **ArtSource/Preview.py** with NumPy, SciPy and imageio-ffmpeg installed.
 
 The machine layout and direction were informed by the supplied photo and [draw storyboard](https://www.youtube.com/watch?v=mvdWnSzWA4g). [Ball color groups](https://marksixinfo.com/en/stats) follow the Mark Six numbering scheme. All geometry, lettering layouts, synthesized sounds and runtime motion were created for this project.
+
+## Draw music
+
+**“Inkpot” by Shocking Blue**, written by Rob van Leeuwen. The local background track is a 23.04-second instrumental loop edited from [jojochen2008’s Mark Six music clip](https://www.youtube.com/watch?v=APJHp1ZmIj8). [Red Bullet’s official song page](https://www.youtube.com/watch?v=lAwiWIBOz24) credits the songwriter. The loop is an excerpt from a third-party upload. Its master recording and broadcast provenance are unverified.
+
+Press Start draw for music. Click the on-screen credit to visit the clip. F2 adjusts music volume and M mutes all audio. Pause suspends playback. The track fades out when the draw finishes.
+
+Unity reads a local WAV from `Music/Inkpot.wav` in the project root or beside the Windows executable. The recording is excluded from Git, player builds and the offline preview. Without it, machine sounds still work. Use an appropriately licensed recording for distribution.

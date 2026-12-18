@@ -175,9 +175,11 @@ public partial class DrawMachine
         jetStrength=Tune(3,"Clearing jet",jetStrength,0,2);
         railDrag=Tune(4,"Rail drag",railDrag,.6f,1.4f);
         pickupDelay=Tune(5,"Between pickups (s)",pickupDelay,1.5f,7);
-        Row(485,"Mixing time applies to the next start.",Faint,14);
+        if(theme)musicLevel=Tune(6,"Inkpot volume",musicLevel,0,1);
+        else Row(485,"Music/Inkpot.wav unavailable",Faint,14);
         if(Button(new Rect(22,535,412,42),"Restore defaults")){
             airPressure=jetStrength=railDrag=1;mixingSeconds=4;
+            musicLevel=.22f;
             suctionStrength=32;pickupDelay=3.5f;
             if(!running && !finished)nextPickup=Begin;
         }

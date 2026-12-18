@@ -58,6 +58,10 @@ public partial class DrawMachine
         if(finished){ResetDraw(seed);return;}
         if(!running){StartDraw();return;}
         paused=!paused;
+        if(theme){
+            if(paused)theme.Pause();
+            else {theme.UnPause();if(!theme.isPlaying)theme.Play();}
+        }
         foreach(var source in new[]{blower,mechanisms,impacts}){
             if(paused)source.Pause(); else source.UnPause();
         }
@@ -65,6 +69,7 @@ public partial class DrawMachine
     void Sound()
     {
         muted=!muted;
+        if(theme)theme.mute=muted;
         blower.mute=impacts.mute=mechanisms.mute=muted;
     }
     void Controls()
@@ -131,6 +136,7 @@ public partial class DrawMachine
         GUI.matrix=Matrix4x4.Scale(new Vector3(scale,scale,1));
         float x=Screen.width/scale/2,y=Screen.height/scale-96;
         Desk(x);
+        MusicCredit(x+547,y);
         Tile(new Rect(x-547,y,1094,72),Dark,18);
         string status=finished?"COMPLETE":paused?"PAUSED":!running?"READY":clock<0?"LOADED":clock<1.62f?"LOADING":carrier<0?(result.Count<7?"MIXING":"FINISHING"):RollingBall==0?"LIFTING":"ROLLING";
         Text(new Rect(x-543,y+9,124,28),"MARK SIX",19,Light);

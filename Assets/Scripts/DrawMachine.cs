@@ -43,12 +43,13 @@ public partial class DrawMachine : MonoBehaviour
         QualitySettings.vSyncCount=0;
         QualitySettings.antiAliasing=4;
         ResetDraw(seed);
+        if(!Application.isBatchMode)StartCoroutine(LoadTheme());
     }
 
     public void ResetDraw(int key, bool silent=false)
     {
         testing=silent;
-        if(!silent)NewBook();
+        if(!silent){NewBook();if(theme)theme.Stop();}
         random=key==0?new Random(Guid.NewGuid().GetHashCode()):new Random(key);
         ticks=quietTicks=0;
         budget=0;
@@ -80,6 +81,7 @@ public partial class DrawMachine : MonoBehaviour
         if(finished) ResetDraw(seed,testing);
         if(!testing){
             book.Close();
+            if(theme){theme.volume=0;theme.Play();}
             if(page!=Page.Tune)ShowPage(Page.Closed);
         }
         running=true;
@@ -101,6 +103,7 @@ public partial class DrawMachine : MonoBehaviour
             book.Sales();
         }
         Controls();
+        UpdateTheme();
         if(running && !paused) Advance(Mathf.Min(.12f,Time.deltaTime)*speed);
         else Pose();
     }
