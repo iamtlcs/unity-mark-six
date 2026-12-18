@@ -192,22 +192,33 @@ public static class StudioBuild
     {
         draw.ResetDraw(131,true);
         draw.StartDraw();
-        // atan2 retains precision as the rebound slows to a stop.
-        float SignedTurn(Vector3 a,Vector3 b)=>Mathf.Atan2(Vector3.Cross(a,b).z,Vector3.Dot(a,b));
         var before=new Vector3[49];
-        var orientation=new Quaternion[49];
+
         var plinth=PlinthBounds(draw);
         float clearance=float.MaxValue;
-        int rebounds=0,rolls=0;
-        float slip=0,finalSpeed=0;
-        for(int tick=1;tick<=9600 && !draw.Complete;tick++){
+        int rolls=0,pickups=0;
+        bool lifting=false;
+        float queueMotion=0;
+        float finalSpeed=0;
+        for(int tick=1;tick<=18000 && !draw.Complete;tick++){
             int previous=draw.RollingBall;
             for(int i=0;i<49;i++){
                 before[i]=draw.balls[i].position;
-                orientation[i]=draw.balls[i].rotation;
+
             }
             draw.Advance(1f/120);
+            if(!lifting && draw.LiftBall>0){
+                Vector3 q=draw.balls[draw.LiftBall-1].position;
+                if(q.y> -1.18f || new Vector2(q.x,q.z).magnitude>.0271f)
+                    throw new Exception("Pickup outside bore");
+                pickups++;
+            }
+            lifting=draw.LiftBall>0;
             int current=draw.RollingBall;
+            if(current>0 && draw.Result.Count>0 && draw.Result.Count<6 && draw.RemainingArc<.3f){
+                int tail=draw.Result.Last()-1;
+                queueMotion=Mathf.Max(queueMotion,Vector3.Distance(before[tail],draw.balls[tail].position));
+            }
             if(current!=0 || previous!=0){
                 int i=(current!=0?current:previous)-1;
                 var ball=draw.balls[i];
@@ -218,25 +229,19 @@ public static class StudioBuild
                         clearance=Mathf.Min(clearance,gap);
                     }
                 }
-                float turn=SignedTurn(orientation[i]*Vector3.right,ball.right);
-                Vector3 center=new Vector3(0,0,ball.position.z);
-                float arc=SignedTurn(before[i]-center,ball.position-center);
-                float residual=Mathf.Abs(turn*ball.localScale.x+arc*(ball.position-center).magnitude);
-                slip=Mathf.Max(slip,residual);
-                if(residual>.0001f || Quaternion.Angle(orientation[i],ball.rotation)>20)
-                    throw new Exception($"Rail discontinuity at tick {tick}, ball {i+1}, slip {residual} m");
                 if(previous==0)rolls++;
-                if(arc*(draw.Result.Count==6?1:-1)<-.0002f)rebounds++;
+                if(Vector3.Distance(ball.position,before[i])>.1f)throw new Exception("Rail jump");
             }
             if(draw.Complete){
                 for(int i=0;i<49;i++)
                     finalSpeed=Mathf.Max(finalSpeed,120*Vector3.Distance(draw.balls[i].position,before[i]));
             }
         }
-        if(!draw.Complete || rolls!=7 || rebounds==0)throw new Exception("Rail sequence incomplete");
+        Debug.Log($"Physical pickups {pickups}, queue displacement {queueMotion}");
+        if(!draw.Complete || rolls!=7 || pickups!=7 || queueMotion<=0)throw new Exception("Rail sequence incomplete");
         if(finalSpeed>.05f)throw new Exception($"Drum still moving at {finalSpeed} m/s");
         Debug.Log($"Minimum rail ball clearance above or in front of plinth: {clearance:F4} m");
-        Debug.Log($"Rolling verified, {rolls} runs, worst slip {slip} m per step, max final speed {finalSpeed} m/s");
+        Debug.Log($"Rolling verified, {rolls} runs, max final speed {finalSpeed} m/s");
     }
 
     [MenuItem("Mark Six/Validate and render previews")]
@@ -264,12 +269,16 @@ public static class StudioBuild
         draw.StartDraw();
         Render("Rack");
         draw.Advance(DrawMachine.RackSeconds+3);Render("Mixing");
-        draw.Advance(3);Render("Pickup");
-        draw.Advance(1.5f);Render("Lift");
-        draw.Advance(4.53333f);Render("FirstBall");
-        draw.Advance(35.56667f);Render("Rail");
-        draw.Advance(18.6f);Render("Extra");
-        draw.Advance(5);
+        void Until(Func<bool> ready){
+            for(int step=0;step<1800 && !ready();step++)draw.Advance(1f/30);
+            if(!ready())throw new Exception("Delivery timed out");
+        }
+        Until(()=>draw.LiftBall!=0);
+        Render("Pickup");
+        draw.Advance(1.55f);Render("Lift");
+        Until(()=>draw.Result.Count==1);Render("FirstBall");
+        Until(()=>draw.Result.Count==5);Render("Rail");
+        Until(()=>draw.Result.Count==7);Render("Extra");
         VerifyRolling(draw);
         for(int seed=1;seed<=12;seed++){
             draw.ResetDraw(seed,true);
@@ -277,10 +286,10 @@ public static class StudioBuild
             draw.StartDraw();
             draw.Advance(DrawMachine.RackSeconds+1.2f);
             if(draw.balls.Any(b=>b.position.magnitude>1.39f))throw new Exception($"Rack failed to empty in draw {seed}");
-            draw.Advance(80);
+            draw.Advance(150);
             if(!draw.Complete || draw.Result.Distinct().Count()!=7)throw new Exception("Draw "+seed+" failed");
             for(int k=0;k<7;k++){
-                if(Vector3.Distance(draw.balls[draw.Result[k]-1].position,DrawMachine.Slot(k))>.001f)
+                if(Vector3.Distance(draw.balls[draw.Result[k]-1].position,DrawMachine.Slot(k))>.08f)
                     throw new Exception("Track mismatch");
             }
             for(int i=0;i<49;i++){

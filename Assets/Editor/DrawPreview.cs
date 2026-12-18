@@ -15,18 +15,29 @@ public static class DrawPreview
         var pixels=new Texture2D(rt.width,rt.height,TextureFormat.RGB24,false);
         draw.lens.targetTexture=rt;
         draw.ResetDraw(131,true);
-        int intro=DrawMachine.RackSeconds*30;
-        for(int frame=0;frame<600+intro;frame++){
-            if(frame==30)draw.StartDraw();
-            if(frame==405+intro)draw.Advance(48f);
-            if(frame>=30)draw.Advance(1f/30);
+        using var cues=new StreamWriter(folder+"/sound.txt");
+        int frame=0;
+        bool record=true;
+        draw.SoundCue+=(clip,level,pitch)=>{
+            if(record)cues.WriteLine(System.FormattableString.Invariant($"{frame} {clip.name} {level} {pitch}"));
+        };
+        for(int step=0;step<4500;step++){
+            if(step==30)draw.StartDraw();
+            if(step>=30)draw.Advance(1f/30);
+            if(draw.Result.Count==2 && draw.SinceReveal>1.5f)record=false;
+            if(draw.Result.Count==6 && draw.SinceReveal>2.5f)record=true;
+            if(!record)continue;
+            cues.WriteLine(System.FormattableString.Invariant($"{frame} Blower {draw.BlowerLevel} 1"));
             draw.lens.Render();
             RenderTexture.active=rt;
             pixels.ReadPixels(new Rect(0,0,rt.width,rt.height),0,0);
             pixels.Apply();
             RenderTexture.active=null;
             File.WriteAllBytes(folder+"/"+frame.ToString("D4")+".jpg",pixels.EncodeToJPG(93));
+            frame++;
+            if(draw.Complete)break;
         }
+        if(!draw.Complete)throw new System.Exception("Incomplete draw preview");
         draw.lens.targetTexture=null;
         Object.DestroyImmediate(pixels);
         Object.DestroyImmediate(rt);

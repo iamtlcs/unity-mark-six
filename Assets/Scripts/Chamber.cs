@@ -12,7 +12,9 @@ public partial class DrawMachine
         for(int i=0;i<49;i++){
             if(taken[i]) continue;
             if(!inside[i]){
-                if(clock<.12f) continue;
+                // The rearward sliding gate supports each stack until its
+                // leading edge clears the bottom sphere.
+                if(GateTravel<.145f+Radius)continue;
                 velocity[i].y-=Step*9.81f;
                 p[i]+=velocity[i]*Step;
                 if(p[i].sqrMagnitude<=Limit*Limit) inside[i]=true;
@@ -23,7 +25,11 @@ public partial class DrawMachine
             Vector3 radial=new Vector3(q.x,0,q.z).normalized;
             Vector3 tangent=new Vector3(-radial.z,0,radial.x);
             // A burst has a finite rise and fall. Never replace a falling ball's velocity.
-            float pressure=wind*airPressure;
+            float suction=Open?Smooth((-q.y-.68f)/.38f)*Smooth((.91f-new Vector2(q.x,q.z).magnitude)/.52f):0;
+            // If a cluster blocks the mouth, cycle the vacuum to clear it.
+            if(Open && phase>2 && Mathf.Repeat(phase-2,2)<.32f)suction=0;
+            float pressure=wind*airPressure*(1-suction);
+            v-=Step*suction*(radial*32+v*8);
             if(pulseAge[i]>=PulseDuration && pressure>0 && q.y<-.86f && v.y<1 &&
                random.NextDouble()<Step*17*pressure){
                 pulseAge[i]=0;
@@ -68,37 +74,52 @@ public partial class DrawMachine
                     Contact(i,-1,-outward);
                 }
                 Vector3 axisOffset=new Vector3(q.x,0,q.z);
-                if(axisOffset.sqrMagnitude<Column*Column){
+                float exclusion=Column*(1-throat*Smooth((-q.y-.91f)/.23f));
+                if(axisOffset.sqrMagnitude<exclusion*exclusion){
                     Vector3 n=axisOffset.sqrMagnitude>1e-10f?axisOffset.normalized:Vector3.right;
-                    q=n*Column+Vector3.up*q.y;
+                    q=n*exclusion+Vector3.up*q.y;
                     Contact(i,-1,n);
                 }
+                if(throat>0 && carrier>=0){
+                    Vector3 d=q-p[carrier];
+                    if(d.sqrMagnitude<Diameter*Diameter){
+                        q=p[carrier]+d.normalized*Diameter;
+                        Contact(i,-1,d.normalized);
+                    }
+                }
+                if(throat>0) Intake(i,ref q,ref velocity[i]);
                 p[i]=q;
             }
         }
         for(int i=0;i<49;i++){
-            if(!inside[i] || taken[i])continue;
+            if(!inside[i])continue;
+            if(taken[i])spin[i]*=Mathf.Exp(-Step*(p[i].y< -1?3:.5f));
             float rate=spin[i].magnitude;
             if(rate>1e-4f)
                 rotation[i]=Quaternion.AngleAxis(rate*Step*Mathf.Rad2Deg,spin[i]/rate)*rotation[i];
         }
-        if(!testing && impact>1.7f && clock>nextSound){
+        if(impact>1.7f && clock>nextSound){
             int k=(int)(clock*155)%4;
-            impacts.pitch=.83f+.31f*Mathf.Repeat(clock*29,1);
-            impacts.PlayOneShot(clicks[k],Mathf.Min(.29f,.023f*impact));
+            float pitch=.83f+.31f*Mathf.Repeat(clock*29,1);
+            float level=Mathf.Min(.29f,.023f*impact);
+            SoundCue?.Invoke(clicks[k],level,pitch);
+            if(!testing){
+                impacts.pitch=pitch;
+                impacts.PlayOneShot(clicks[k],level);
+            }
             nextSound=clock+.022f+.026f*Mathf.Repeat(clock*47,1);
             impact=0;
         }
     }
 
     // n points toward i. A negative j is a stationary surface. Unit mass, I=2mr²/5.
-    void Contact(int i,int j,Vector3 n)
+    void Contact(int i,int j,Vector3 n,float bounce=-1)
     {
         bool pair=j>=0;
         Vector3 relative=pair?velocity[i]-velocity[j]:velocity[i];
         float approach=-Vector3.Dot(relative,n);
         if(approach<=0)return;
-        float restitution=approach<.45f?0:(pair ? .78f : .72f)*(.36f+.64f*wind);
+        float restitution=approach<.45f?0:bounce>=0?bounce:(pair ? .78f : .72f)*(.36f+.64f*wind);
         float impulse=approach*(1+restitution)*(pair ? .5f : 1);
         Vector3 omega=pair?spin[i]+spin[j]:spin[i];
         Vector3 slip=relative+approach*n-Radius*Vector3.Cross(omega,n);
@@ -111,6 +132,7 @@ public partial class DrawMachine
             velocity[j]-=change;
             spin[j]+=torque;
         }
+        if(taken[i] && approach>1.2f && (pair || p[i].y< -1))Play(latch,.09f*approach);
         impact=Mathf.Max(impact,approach);
     }
 }

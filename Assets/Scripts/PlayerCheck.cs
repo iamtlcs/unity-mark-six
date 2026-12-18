@@ -15,7 +15,7 @@ public partial class DrawMachine
         Toggle();
         bool pass=running && paused;
         Toggle();
-        for(int i=0;i<80 && running;i++){
+        for(int i=0;i<150 && running;i++){
             Advance(1);
             NextCamera();
             yield return null;

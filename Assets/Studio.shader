@@ -19,6 +19,7 @@ Shader "MarkSix/Stage" {
    sampler2D _MainTex;
    float4 _Tint;
    float4 _Centers[49];
+   float _Valve;
    float _Mode,_Metal,_Index;
    struct Input {float4 vertex:POSITION; float3 normal:NORMAL;};
    struct Data {float4 pos:SV_POSITION; float3 p:TEXCOORD0; float3 n:TEXCOORD1; float3 local:TEXCOORD2; float ao:TEXCOORD3;};
@@ -119,6 +120,7 @@ Shader "MarkSix/Stage" {
      return float4(c,1);
     }
     if(_Mode==5){
+     if(length(p.xz)<.18 && p.y<0)clip(p.y+1.38-.39*_Valve);
      float f=.045+rim*.68;
      float3 c=lerp(float3(.68,.82,.92),environment(r),saturate(.28+rim))+soft*.8+spec;
      return float4(c,saturate((f+soft*.52+spec*.57)*_Tint.a));

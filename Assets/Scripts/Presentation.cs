@@ -123,7 +123,7 @@ public partial class DrawMachine
         GUI.matrix=Matrix4x4.Scale(new Vector3(scale,scale,1));
         float x=Screen.width/scale/2,y=Screen.height/scale-96;
         Tile(new Rect(x-547,y,1094,72),Dark,18);
-        string status=finished?"COMPLETE":paused?"PAUSED":!running?"READY":clock<0?"LOADED":clock<1.62f?"LOADING":carrier<0?(result.Count<7?"MIXING":"FINISHING"):phase<Release?"LIFTING":"ROLLING";
+        string status=finished?"COMPLETE":paused?"PAUSED":!running?"READY":clock<0?"LOADED":clock<1.62f?"LOADING":carrier<0?(result.Count<7?"MIXING":"FINISHING"):RollingBall==0?"LIFTING":"ROLLING";
         Text(new Rect(x-543,y+9,124,28),"MARK SIX",19,Light);
         Text(new Rect(x-543,y+36,124,24),status,12,Gold);
         Tile(new Rect(x-415,y+16,1,40),Hex("4E5664"),0);
