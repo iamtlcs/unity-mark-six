@@ -1,8 +1,12 @@
 # Mark Six
 
-Open **Build/MarkSix.exe** in Windows, or add this folder in Unity Hub using **Unity 6000.7.0f1**. Open **Assets/Scenes/MarkSix.unity**, press Play and click **Start draw**. Keep the player together with the rest of the Build folder.
+[![Mark Six draw showing the first two balls and the extra ball](Preview/MarkSix.webp)](Preview/MarkSix.mp4)
 
-[Watch the draw preview](Preview/MarkSix.mp4). It shows the first two balls and the extra ball. The audio mix follows the recorded simulation events. Selection and landing times vary with the motion of the balls.
+[**Watch the full draw preview with sound**](Preview/MarkSix.mp4) · 35 seconds · MP4
+
+## Getting started
+
+Open **Build/MarkSix.exe** in Windows, or add this folder in Unity Hub using **Unity 6000.7.0f1**. Open **Assets/Scenes/MarkSix.unity**, press Play and click **Start draw**. Keep the player together with the rest of the Build folder.
 
 ## Controls
 
