@@ -7,8 +7,48 @@ public partial class DrawMachine
     readonly float[] pulseAge=new float[49];
     const float PulseDuration=.17f;
 
+#if UNITY_EDITOR
+    // Isolate three touching balls bridging the empty seat. Keep the rack closed.
+    public float TestBlockedSeat(int key){
+        ResetDraw(key,true);
+        nextPickup=-4; // Negative simulation time keeps the rack gate closed.
+        wind=throat=1;
+        for(int i=0;i<3;i++){
+            float a=key*.47f+i*2*Mathf.PI/3;
+            inside[i]=true;
+            p[i]=Vector3.up*Seat+new Vector3(Mathf.Cos(a),0,Mathf.Sin(a))*(Diameter/Mathf.Sqrt(3));
+        }
+        for(int tick=0;tick<480;tick++){
+            phase=tick*Step;
+            clock=nextPickup+phase;
+            Mix();
+            if(carrier>=0)return phase;
+        }
+        return float.PositiveInfinity;
+    }
+#endif
+
+    float blockedTime;
+    Vector3 ClearSeat(){
+        if(!Open){blockedTime=0;return Vector3.zero;}
+        int count=0;
+        for(int i=0;i<p.Length;i++){
+            if(inside[i] && !taken[i] && p[i].y< -1.12f &&
+                p[i].x*p[i].x+p[i].z*p[i].z<.29f*.29f)count++;
+        }
+        // Finish a short pulse even as the cluster begins to separate.
+        if(count<2 && blockedTime<.38f)blockedTime=0;
+        else blockedTime+=Step;
+        if(blockedTime<.38f)return Vector3.zero;
+        float t=(blockedTime-.38f)/.15f;
+        if(t>=1){blockedTime=0;return Vector3.zero;}
+        float a=(clock-blockedTime)*4.5f;
+        return new Vector3(Mathf.Cos(a),0,Mathf.Sin(a))*Mathf.Sin(Mathf.PI*t);
+    }
+
     void Mix()
     {
+        Vector3 jet=ClearSeat();
         for(int i=0;i<49;i++){
             if(taken[i]) continue;
             if(!inside[i]){
@@ -26,7 +66,14 @@ public partial class DrawMachine
             Vector3 tangent=new Vector3(-radial.z,0,radial.x);
             // A burst has a finite rise and fall. Never replace a falling ball's velocity.
             float suction=Open?Smooth((-q.y-.68f)/.38f)*Smooth((.91f-new Vector2(q.x,q.z).magnitude)/.52f):0;
-            // If a cluster blocks the mouth, cycle the vacuum to clear it.
+            // Lift the downstream side of a bridge while the opposite side
+            // rolls across the seat. The jet acts on positions, never IDs.
+            if(jet.sqrMagnitude>0 && suction>0){
+                float side=Smooth(.5f+Vector3.Dot(radial,jet));
+                v+=Step*suction*(jet*24+Vector3.up*(side*jet.magnitude*51));
+                suction*=1-side*jet.magnitude;
+            }
+            // Keep the longer blower cycle as a fallback.
             if(Open && phase>2 && Mathf.Repeat(phase-2,2)<.32f)suction=0;
             float pressure=wind*airPressure*(1-suction);
             v-=Step*suction*(radial*32+v*8);

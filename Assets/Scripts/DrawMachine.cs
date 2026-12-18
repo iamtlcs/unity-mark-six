@@ -58,7 +58,7 @@ public partial class DrawMachine : MonoBehaviour
         result.Clear();
         nextPickup=Begin;
         captured=returnAt=-10;
-        throat=0;
+        throat=blockedTime=0;
         passage=Passage.Intake;
         // Viewed from the front, each decade fills one tube from the gate up.
         for(int id=0;id<balls.Length;id++){

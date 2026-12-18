@@ -250,6 +250,11 @@ public static class StudioBuild
         if(!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())return;
         EditorSceneManager.OpenScene(ScenePath);
         var draw=Object.FindAnyObjectByType<DrawMachine>();
+        for(int key=1;key<=24;key++){
+            float wait=draw.TestBlockedSeat(key);
+            Debug.Log($"Blocked seat {key} cleared at {wait}");
+            if(wait>3)throw new Exception("Blocked seat timeout");
+        }
         Directory.CreateDirectory("Preview");
         var rt=new RenderTexture(1440,810,24){antiAliasing=4};
         var image=new Texture2D(rt.width,rt.height,TextureFormat.RGB24,false);

@@ -25,7 +25,7 @@ The left rail fills from the center outwards. The right rail holds the extra bal
 
 The [five clear tubes](Preview/Rack.jpg) always load in numerical order from bottom to top. From left to right they hold 1–10, 11–20, 21–30, 31–40 and 41–49. The last tube has an empty space at the top. The Director shows the rack for two seconds at normal speed before the common gate opens. Mixing starts after release.
 
-The custom 120 Hz solver tracks position, velocity, orientation and spin. The intake opens after mixing. Airflow acts on balls near its mouth until one enters the bore. If the opening stays blocked the suction pulses off to let the balls disperse. The sensor closes the intake and starts the motor. Only the piston follows a timed stroke. The ball rides its moving surface, crosses the bridge under an air jet and encounters a diverter at the crown.
+The custom 120 Hz solver tracks position, velocity, orientation and spin. The intake opens after mixing. Airflow acts on balls near its mouth until one enters the bore. When two or more balls crowd the empty holder for 0.38 seconds, a 0.15-second side jet lifts one side of the cluster. The vacuum also cycles off during longer stalls. The sensor closes the intake and starts the motor. Only the piston follows a timed stroke. The ball rides its moving surface, crosses the bridge under an air jet and encounters a diverter at the crown.
 
 The race uses circular inner and outer boundaries, side walls, a divider and sphere contacts. Delivered balls remain in the simulation. A ball must slow down against the divider or another ball before its number appears. The rail camera uses nominal landing locations for framing. The solver never targets those locations or rotates numbers upright.
 
