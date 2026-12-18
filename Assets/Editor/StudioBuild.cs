@@ -1,0 +1,205 @@
+using System;
+using System.IO;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine.Rendering;
+using UnityEditor.Build.Reporting;
+using Object=UnityEngine.Object;
+
+public static class StudioBuild
+{
+    const string ScenePath="Assets/Scenes/MarkSix.unity";
+    const string Folder="Assets/Studio/";
+    static Shader stage => Shader.Find("MarkSix/Stage");
+    static T Save<T>(T source,string file) where T:Object
+    {
+        string path=Folder+file;
+        T existing=AssetDatabase.LoadAssetAtPath<T>(path);
+        if(existing==null){AssetDatabase.CreateAsset(source,path);return source;}
+        if(source is Mesh from && existing is Mesh to){
+            to.Clear();
+            to.vertices=from.vertices;
+            to.normals=from.normals;
+            to.triangles=from.triangles;
+            to.RecalculateBounds();
+        }else EditorUtility.CopySerialized(source,existing);
+        EditorUtility.SetDirty(existing);
+        Object.DestroyImmediate(source);
+        return existing;
+    }
+    static Material Surface(string key,int number=0)
+    {
+        string part=number>0?"Blank":key.Split('_')[1],hex="FFFFFF";
+        float mode=0, metal=0, opacity=1;
+        string art=null;
+        switch(part){
+            case "Pearl":hex="F9F7F5"; break;
+            case "Inox":hex="BFC4D1";metal=.5f;if(key.StartsWith("02"))mode=7;break;
+            case "Chrome":hex="E2E4EF";metal=.96f;break;
+            case "Trim":hex="E4BF7F";metal=.68f;break;
+            case "Casing":hex="4F5869";metal=.23f;break;
+            case "Carbon":hex="222737";metal=.11f;break;
+            case "Piston":hex="EC233D";metal=.18f;break;
+            case "Ruby":hex="FF364C";mode=6;break;
+            case "Lamp":hex="FFF9E4";mode=6;break;
+            case "Blue":hex="C1CDFF";mode=6;break;
+            case "Globe":mode=5;opacity=.87f;break;
+            case "Crystal":mode=5;opacity=.69f;break;
+            case "Wall":mode=1;art="Relief";break;
+            case "Logo":mode=2;art="Medallion";break;
+            case "Floor":mode=3;break;
+            case "Blank":mode=4;art="Digits";break;
+        }
+        var m=new Material(stage){name=key};
+        ColorUtility.TryParseHtmlString("#"+hex,out Color tint);
+        tint.a=opacity;
+        m.SetColor("_Tint",number>0?DrawMachine.Paint(number):tint);
+        m.SetFloat("_Index",number);
+        m.SetFloat("_Mode",mode);
+        m.SetFloat("_Metal",metal);
+        if(mode==5){m.renderQueue=3000;m.SetFloat("_Write",0);}
+        if(art!=null)m.mainTexture=Resources.Load<Texture2D>(art);
+        return Save(m,key+".mat");
+    }
+    static Transform Part(Transform root,string name,Mesh mesh,Material material)
+    {
+        var part=new GameObject(name);
+        part.transform.SetParent(root);
+        part.AddComponent<MeshFilter>().sharedMesh=mesh;
+        var mr=part.AddComponent<MeshRenderer>();
+        mr.sharedMaterial=material;
+        mr.shadowCastingMode=ShadowCastingMode.Off;
+        return part.transform;
+    }
+    static AudioSource Channel(GameObject obj)
+    {
+        var a=obj.AddComponent<AudioSource>();
+        a.playOnAwake=false;
+        return a;
+    }
+    [MenuItem("Mark Six/Rebuild studio from Blender export")]
+    public static void Assemble()
+    {
+        if(!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())return;
+        if(!AssetDatabase.IsValidFolder("Assets/Studio"))AssetDatabase.CreateFolder("Assets","Studio");
+        var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
+        if(!stage || ShaderUtil.ShaderHasError(stage))throw new Exception("Check Studio.shader");
+        var root=new GameObject("Mark Six");
+        var draw=root.AddComponent<DrawMachine>();
+        var camera=new GameObject("Broadcast Camera"){tag="MainCamera"};
+        draw.lens=camera.AddComponent<Camera>();
+        draw.lens.clearFlags=CameraClearFlags.SolidColor;
+        draw.lens.backgroundColor=new Color(.09f,.1f,.14f);
+        draw.lens.nearClipPlane=.035f;
+        draw.lens.farClipPlane=60;
+        draw.lens.allowHDR=false;
+        camera.AddComponent<AudioListener>();
+        draw.blower=Channel(root);
+        draw.blower.loop=true;
+        draw.blower.clip=Resources.Load<AudioClip>("Blower");
+        draw.impacts=Channel(root);
+        draw.mechanisms=Channel(root);
+        draw.chime=Resources.Load<AudioClip>("Chime");
+        draw.latch=Resources.Load<AudioClip>("Latch");
+        draw.lift=Resources.Load<AudioClip>("Lift");
+        draw.clicks=Enumerable.Range(0,4).Select(i=>Resources.Load<AudioClip>("Click"+i)).ToArray();
+        draw.balls=new Transform[49];
+        string[] groups={"Venue","Plinth","Drum and lift","Loading rack","Tracks","Balls"};
+        Transform[] assembly=groups.Select(name=>new GameObject(name).transform).ToArray();
+        foreach(var g in assembly)g.SetParent(root.transform);
+        using(var input=new BinaryReader(File.OpenRead("Assets/Resources/Studio.bytes"))){
+            int count=input.ReadInt32();
+            while(count-->0){
+                string key=input.ReadString();
+                int size=input.ReadInt32(),length=input.ReadInt32();
+                var vertices=new Vector3[size];var normals=new Vector3[size];var indices=new int[length];
+                for(int v=0;v<size;v++){
+                    vertices[v]=new Vector3(input.ReadSingle(),input.ReadSingle(),input.ReadSingle());
+                    normals[v]=new Vector3(input.ReadSingle(),input.ReadSingle(),input.ReadSingle());
+                }
+                for(int t=0;t<length;t++)indices[t]=input.ReadInt32();
+                // Blender Z-up to Unity Y-up swaps two axes, reversing winding.
+                Array.Reverse(indices);
+                var mesh=new Mesh{name=key,indexFormat=IndexFormat.UInt32,vertices=vertices,normals=normals,triangles=indices};
+                mesh.RecalculateBounds();
+                mesh=Save(mesh,key+".asset");
+                Transform parent=assembly[int.Parse(key.Substring(0,2))-1];
+                if(key.EndsWith("Blank")){
+                    for(int id=1;id<=49;id++){
+                        string name="Ball "+id.ToString("00");
+                        var tr=Part(parent,name,mesh,Surface(key+id,id));
+                        tr.localScale=Vector3.one*.122f;
+                        draw.balls[id-1]=tr;
+                    }
+                }else{
+                    var tr=Part(parent,key,mesh,Surface(key));
+                    if(key.StartsWith("04_") || key.StartsWith("05_") || key.EndsWith("Globe"))tr.gameObject.layer=8;
+                    if(key.EndsWith("Piston"))draw.piston=tr;
+                    if(key.EndsWith("Gate"))draw.gate=tr;
+                }
+            }
+        }
+        draw.ResetDraw(131,true);
+        EditorSceneManager.SaveScene(scene,ScenePath);
+        EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene(ScenePath,true)};
+        AssetDatabase.SaveAssets();
+        Debug.Log("MARK SIX ASSEMBLED");
+    }
+    [MenuItem("Mark Six/Validate and render previews")]
+    public static void Verify()
+    {
+        if(!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())return;
+        EditorSceneManager.OpenScene(ScenePath);
+        var draw=Object.FindAnyObjectByType<DrawMachine>();
+        Directory.CreateDirectory("Preview");
+        var rt=new RenderTexture(1440,810,24){antiAliasing=4};
+        var image=new Texture2D(rt.width,rt.height,TextureFormat.RGB24,false);
+        draw.lens.targetTexture=rt;
+        draw.ResetDraw(131,true);
+        void Render(string name)
+        {
+            draw.lens.Render();
+            RenderTexture.active=rt;
+            image.ReadPixels(new Rect(0,0,rt.width,rt.height),0,0);
+            image.Apply();
+            RenderTexture.active=null;
+            File.WriteAllBytes("Preview/"+name+".jpg",image.EncodeToJPG(94));
+        }
+        Render("Studio");
+        draw.StartDraw();
+        draw.Advance(3);Render("Mixing");
+        draw.Advance(3);Render("Pickup");
+        draw.Advance(1.5f);Render("Lift");
+        draw.Advance(40.1f);Render("Rail");
+        draw.Advance(18.6f);Render("Extra");
+        draw.Advance(5);
+        for(int seed=1;seed<=12;seed++){
+            draw.ResetDraw(seed,true);
+            draw.StartDraw();
+            draw.Advance(80);
+            if(!draw.Complete || draw.Result.Distinct().Count()!=7)throw new Exception("Draw "+seed+" failed");
+            for(int k=0;k<7;k++){
+                if(Vector3.Distance(draw.balls[draw.Result[k]-1].position,DrawMachine.Slot(k))>.001f)
+                    throw new Exception("Track mismatch");
+            }
+            Debug.Log("Draw "+seed+" : "+string.Join(", ",draw.Result));
+        }
+        draw.lens.targetTexture=null;
+        Object.DestroyImmediate(image);
+        Object.DestroyImmediate(rt);
+        EditorSceneManager.OpenScene(ScenePath);
+        Debug.Log("MARK SIX VERIFIED");
+    }
+    public static void Test(){Assemble();Verify();}
+    public static void Package(){Test();Build();}
+    [MenuItem("Mark Six/Build Windows player")]
+    public static void Build()
+    {
+        var report=BuildPipeline.BuildPlayer(new[]{ScenePath},"Build/MarkSix.exe",BuildTarget.StandaloneWindows64,BuildOptions.None);
+        if(report.summary.result!=BuildResult.Succeeded)throw new Exception(report.summary.result.ToString());
+        Debug.Log("MARK SIX BUILT");
+    }
+}
