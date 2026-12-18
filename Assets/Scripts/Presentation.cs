@@ -12,8 +12,8 @@ public partial class DrawMachine
         int index=carrier>=0?result.Count:Mathf.Max(0,result.Count-1);
         float since=clock-lastReveal;
         if(view==Shot.Director){
-            if(clock<1.62f || finished)view=Shot.Studio;
-            else if(since<1.91f || (carrier>=0 && phase>3.76f)) view=Shot.Rail;
+            if(clock<1.62f || finished || (result.Count==7 && since>=1.91f))view=Shot.Studio;
+            else if(since<1.91f || (RollingBall!=0 && RemainingArc<1.25f)) view=Shot.Rail;
             else if(result.Count<7 && phase> -1.35f && phase<1.05f) view=Shot.Overhead;
             else view=Shot.Chamber;
         }
@@ -118,7 +118,7 @@ public partial class DrawMachine
         GUI.matrix=Matrix4x4.Scale(new Vector3(scale,scale,1));
         float x=Screen.width/scale/2,y=Screen.height/scale-96;
         Tile(new Rect(x-547,y,1094,72),Dark,18);
-        string status=finished?"COMPLETE":paused?"PAUSED":!running?"READY":clock<1.62f?"LOADING":carrier<0?(result.Count<7?"MIXING":"FINISHING"):phase<2.45f?"LIFTING":"ROLLING";
+        string status=finished?"COMPLETE":paused?"PAUSED":!running?"READY":clock<1.62f?"LOADING":carrier<0?(result.Count<7?"MIXING":"FINISHING"):phase<Release?"LIFTING":"ROLLING";
         Text(new Rect(x-543,y+9,124,28),"MARK SIX",19,Light);
         Text(new Rect(x-543,y+36,124,24),status,12,Gold);
         Tile(new Rect(x-415,y+16,1,40),Hex("4E5664"),0);

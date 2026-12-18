@@ -2,7 +2,7 @@
 
 Open **Build/MarkSix.exe** in Windows, or add this folder in Unity Hub using **Unity 6000.7.0f1**. Open **Assets/Scenes/MarkSix.unity**, press Play and click **Start draw**. Keep the player together with the rest of the Build folder.
 
-[Watch the 20-second preview](Preview/MarkSix.mp4). It cuts from the first selection to the extra ball and uses an offline mix of the project sounds. A full live draw lasts about 68 seconds at normal speed.
+[Watch the 20-second preview](Preview/MarkSix.mp4). It cuts from the first selection to the extra ball and uses an offline mix of the project sounds. A full live draw lasts about 69 seconds at normal speed.
 
 ## Controls
 
@@ -22,7 +22,7 @@ The left rail fills from the center outwards. The right rail holds the extra bal
 
 ## How it works
 
-The rack shuffles 49 numbered balls at reset. A fixed 120 Hz simulation resolves gravity, air impulses and collisions against the drum, center column and other balls. At each pickup the nearest available ball to the socket is guided through a timed lift and rail animation. This is a visual simulation for entertainment. The airflow and mechanics are approximations.
+The rack shuffles 49 numbered balls at reset. The chamber runs at 120 Hz. Pulses of air lift the balls, and friction transfers spin during collisions with each other, the drum and the center column. The lift guides the nearest available ball to the top and aligns its number for display. On the curved rail, gravity and drag determine speed. The ball rotates with the distance it rolls and rebounds on contact with the divider or the previous ball. This is a visual simulation for entertainment. The airflow and mechanics are approximations.
 
 Select **Mark Six** in the scene to set air pressure, initial mixing time or camera. A seed of zero starts a fresh draw. Use a fixed nonzero seed to reproduce a run on the same build. The Director uses the front and overhead shots for mixing and a close-up for each landing. The overhead shot hides the outer shell, rack and race with the ExternalHardware layer.
 
@@ -31,7 +31,7 @@ Select **Mark Six** in the scene to set air pressure, initial mixing time or cam
 - **ArtSource/Studio.blend** contains the editable Blender assemblies. **ArtSource/Studio.py** generates the file in Blender 5.2 and exports the grouped mesh stream to **Assets/Resources/Studio.bytes**. Running it again overwrites both files. Keep manual modeling edits in a separate copy. To export from an edited copy, run only the final export block starting at the group-by-assembly comment with the project ArtSource folder assigned to `root`. Keep the collection prefixes and material names.
 - **ArtSource/MakeMedia.py** synthesizes the sounds and generates the signage and number atlas with Python, Pillow, NumPy, SciPy and Windows fonts. The Unity project already includes these generated assets.
 - **Assets/Studio.shader** applies stage lighting, reflections, acrylic, numbered ball surfaces and contact shading. The project uses Unity's built-in rendering pipeline and Direct3D 11 on Windows.
-- **Mark Six → Rebuild studio from Blender export** recreates the scene and materials. Save custom scene edits separately before rebuilding. **Mark Six → Validate and render previews** runs 12 seeded draws and writes the camera stills to Preview.
+- **Mark Six → Rebuild studio from Blender export** recreates the scene and materials. Save custom scene edits separately before rebuilding. **Mark Six → Validate and render previews** checks for rail slip, orientation jumps, rebounds and settling. It also runs 12 seeded draws to verify ball containment, unique results and rail positions, then saves the camera stills in Preview.
 - **Build.cmd** builds the current saved scene and runs a headless player test. Close the project in Unity before running it. The editor also has a **Mark Six → Build Windows player** menu command.
 - To regenerate the movie, run Unity with `-batchmode -quit -force-d3d11 -projectPath "%CD%" -executeMethod DrawPreview.Render` in the project directory, then run **ArtSource/Preview.py** with NumPy, SciPy and imageio-ffmpeg installed.
 

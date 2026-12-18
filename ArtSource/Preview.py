@@ -24,7 +24,7 @@ play(1,'Latch',.62)
 for s in (6.7,14.2):
     play(s,'Lift',.32)
     play(s+4.39,'Latch',.41)
-    play(s+4.74,'Chime',.38,1 if s<10 else 1.5)
+    play(s+5.2,'Chime',.38,1 if s<10 else 1.5)
 time=1.47
 while time<19.35:
     play(time,'Click'+str(rng.integers(0,4)),rng.uniform(.07,.27)*min(1,19.35-time),rng.uniform(.83,1.14))

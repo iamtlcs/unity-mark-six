@@ -148,6 +148,47 @@ public static class StudioBuild
         AssetDatabase.SaveAssets();
         Debug.Log("MARK SIX ASSEMBLED");
     }
+    static void VerifyRolling(DrawMachine draw)
+    {
+        draw.ResetDraw(131,true);
+        draw.StartDraw();
+        // atan2 retains precision as the rebound slows to a stop.
+        float SignedTurn(Vector3 a,Vector3 b)=>Mathf.Atan2(Vector3.Cross(a,b).z,Vector3.Dot(a,b));
+        var before=new Vector3[49];
+        var orientation=new Quaternion[49];
+        int rebounds=0,rolls=0;
+        float slip=0,finalSpeed=0;
+        for(int tick=1;tick<=9600 && !draw.Complete;tick++){
+            int previous=draw.RollingBall;
+            for(int i=0;i<49;i++){
+                before[i]=draw.balls[i].position;
+                orientation[i]=draw.balls[i].rotation;
+            }
+            draw.Advance(1f/120);
+            int current=draw.RollingBall;
+            if(current!=0 || previous!=0){
+                int i=(current!=0?current:previous)-1;
+                var ball=draw.balls[i];
+                float turn=SignedTurn(orientation[i]*Vector3.right,ball.right);
+                Vector3 center=new Vector3(0,0,ball.position.z);
+                float arc=SignedTurn(before[i]-center,ball.position-center);
+                float residual=Mathf.Abs(turn*ball.localScale.x+arc*(ball.position-center).magnitude);
+                slip=Mathf.Max(slip,residual);
+                if(residual>.0001f || Quaternion.Angle(orientation[i],ball.rotation)>20)
+                    throw new Exception($"Rail discontinuity at tick {tick}, ball {i+1}, slip {residual} m");
+                if(previous==0)rolls++;
+                if(arc*(draw.Result.Count==6?1:-1)<-.0002f)rebounds++;
+            }
+            if(draw.Complete){
+                for(int i=0;i<49;i++)
+                    finalSpeed=Mathf.Max(finalSpeed,120*Vector3.Distance(draw.balls[i].position,before[i]));
+            }
+        }
+        if(!draw.Complete || rolls!=7 || rebounds==0)throw new Exception("Rail sequence incomplete");
+        if(finalSpeed>.05f)throw new Exception($"Drum still moving at {finalSpeed} m/s");
+        Debug.Log($"Rolling verified, {rolls} runs, worst slip {slip} m per step, max final speed {finalSpeed} m/s");
+    }
+
     [MenuItem("Mark Six/Validate and render previews")]
     public static void Verify()
     {
@@ -176,6 +217,7 @@ public static class StudioBuild
         draw.Advance(40.1f);Render("Rail");
         draw.Advance(18.6f);Render("Extra");
         draw.Advance(5);
+        VerifyRolling(draw);
         for(int seed=1;seed<=12;seed++){
             draw.ResetDraw(seed,true);
             draw.StartDraw();
@@ -184,6 +226,11 @@ public static class StudioBuild
             for(int k=0;k<7;k++){
                 if(Vector3.Distance(draw.balls[draw.Result[k]-1].position,DrawMachine.Slot(k))>.001f)
                     throw new Exception("Track mismatch");
+            }
+            for(int i=0;i<49;i++){
+                Vector3 q=draw.balls[i].position;
+                if(!draw.Result.Contains(i+1) && !(q.magnitude<1.39f && q.y<0))
+                    throw new Exception($"Escaped or unsettled ball {i+1} in draw {seed} at {q}");
             }
             Debug.Log("Draw "+seed+" : "+string.Join(", ",draw.Result));
         }
@@ -195,6 +242,7 @@ public static class StudioBuild
     }
     public static void Test(){Assemble();Verify();}
     public static void Package(){Test();Build();}
+    public static void Review(){Verify();Build();DrawPreview.Render();}
     [MenuItem("Mark Six/Build Windows player")]
     public static void Build()
     {

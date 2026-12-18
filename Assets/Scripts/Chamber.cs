@@ -1,0 +1,116 @@
+using UnityEngine;
+
+public partial class DrawMachine
+{
+    const float Column=.16f+Radius, Diameter=2*Radius;
+    readonly Vector3[] blast=new Vector3[49];
+    readonly float[] pulseAge=new float[49];
+    const float PulseDuration=.17f;
+
+    void Mix()
+    {
+        for(int i=0;i<49;i++){
+            if(taken[i]) continue;
+            if(!inside[i]){
+                if(clock<.12f) continue;
+                velocity[i].y-=Step*9.81f;
+                p[i]+=velocity[i]*Step;
+                if(p[i].sqrMagnitude<=Limit*Limit) inside[i]=true;
+                continue;
+            }
+
+            Vector3 q=p[i],v=velocity[i];
+            Vector3 radial=new Vector3(q.x,0,q.z).normalized;
+            Vector3 tangent=new Vector3(-radial.z,0,radial.x);
+            // A burst has a finite rise and fall. Never replace a falling ball's velocity.
+            float pressure=wind*airPressure;
+            if(pulseAge[i]>=PulseDuration && pressure>0 && q.y<-.86f && v.y<1 &&
+               random.NextDouble()<Step*17*pressure){
+                pulseAge[i]=0;
+                blast[i]=Vector3.up*Range(55,104)-radial*Range(6,30)+tangent*Range(-17,28);
+            }
+            float envelope=0;
+            if(pulseAge[i]<PulseDuration){
+                envelope=Mathf.Sin(Mathf.PI*pulseAge[i]/PulseDuration);
+                pulseAge[i]+=Step;
+            }
+            Vector3 flow=tangent*(3.8f+1.8f*Mathf.Sin(clock*3+q.y*4))-radial*3.2f;
+            v+=Step*(Vector3.down*9.81f+pressure*(flow+envelope*blast[i]));
+            float drag=.24f+.044f*v.magnitude+2.6f*(1-wind);
+            velocity[i]=Vector3.ClampMagnitude(v/(1+drag*Step),10);
+            p[i]+=velocity[i]*Step;
+            spin[i]*=Mathf.Exp(-Step*(.5f+4*(1-wind)));
+        }
+
+        // Recheck the shell after pair correction, especially under the weight of a pile.
+        int passes=wind<.25f?5:2;
+        for(int pass=0;pass<passes;pass++){
+            for(int i=0;i<49;i++){
+                if(!inside[i] || taken[i]) continue;
+                for(int j=i+1;j<49;j++){
+                    if(!inside[j] || taken[j])continue;
+                    Vector3 d=p[i]-p[j];
+                    float d2=d.sqrMagnitude;
+                    if(d2>=Diameter*Diameter)continue;
+                    float length=Mathf.Sqrt(d2);
+                    Vector3 n=length>1e-6f?d/length:Vector3.right;
+                    Vector3 shift=n*((Diameter-length)*.5f);
+                    p[i]+=shift; p[j]-=shift;
+                    Contact(i,j,n);
+                }
+            }
+            for(int i=0;i<49;i++){
+                if(!inside[i] || taken[i])continue;
+                Vector3 q=p[i];
+                if(q.sqrMagnitude>Limit*Limit){
+                    Vector3 outward=q.normalized;
+                    q=outward*Limit;
+                    Contact(i,-1,-outward);
+                }
+                Vector3 axisOffset=new Vector3(q.x,0,q.z);
+                if(axisOffset.sqrMagnitude<Column*Column){
+                    Vector3 n=axisOffset.sqrMagnitude>1e-10f?axisOffset.normalized:Vector3.right;
+                    q=n*Column+Vector3.up*q.y;
+                    Contact(i,-1,n);
+                }
+                p[i]=q;
+            }
+        }
+        for(int i=0;i<49;i++){
+            if(!inside[i] || taken[i])continue;
+            float rate=spin[i].magnitude;
+            if(rate>1e-4f)
+                rotation[i]=Quaternion.AngleAxis(rate*Step*Mathf.Rad2Deg,spin[i]/rate)*rotation[i];
+        }
+        if(!testing && impact>1.7f && clock>nextSound){
+            int k=(int)(clock*155)%4;
+            impacts.pitch=.83f+.31f*Mathf.Repeat(clock*29,1);
+            impacts.PlayOneShot(clicks[k],Mathf.Min(.29f,.023f*impact));
+            nextSound=clock+.022f+.026f*Mathf.Repeat(clock*47,1);
+            impact=0;
+        }
+    }
+
+    // n points toward i. A negative j is a stationary surface. Unit mass, I=2mr²/5.
+    void Contact(int i,int j,Vector3 n)
+    {
+        bool pair=j>=0;
+        Vector3 relative=pair?velocity[i]-velocity[j]:velocity[i];
+        float approach=-Vector3.Dot(relative,n);
+        if(approach<=0)return;
+        float restitution=approach<.45f?0:(pair ? .78f : .72f)*(.36f+.64f*wind);
+        float impulse=approach*(1+restitution)*(pair ? .5f : 1);
+        Vector3 omega=pair?spin[i]+spin[j]:spin[i];
+        Vector3 slip=relative+approach*n-Radius*Vector3.Cross(omega,n);
+        Vector3 friction=Vector3.ClampMagnitude(-slip/(pair?7f:3.5f),.22f*impulse);
+        Vector3 change=n*impulse+friction;
+        Vector3 torque=Vector3.Cross(friction,n)*(2.5f/Radius);
+        velocity[i]+=change;
+        spin[i]+=torque;
+        if(pair){
+            velocity[j]-=change;
+            spin[j]+=torque;
+        }
+        impact=Mathf.Max(impact,approach);
+    }
+}
