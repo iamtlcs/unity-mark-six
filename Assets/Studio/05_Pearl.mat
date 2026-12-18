@@ -31,7 +31,7 @@ Material:
     m_Floats:
     - _Index: 0
     - _Metal: 0
-    - _Mode: 0
+    - _Mode: 9
     - _Write: 1
     m_Colors:
     - _Tint: {r: 0.9764706, g: 0.96862745, b: 0.9607843, a: 1}

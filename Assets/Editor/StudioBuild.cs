@@ -36,13 +36,13 @@ public static class StudioBuild
         float mode=0, metal=0, opacity=1;
         string art=null;
         switch(part){
-            case "Pearl":hex="F9F7F5"; break;
+            case "Pearl":hex="F9F7F5";if(key=="05_Pearl")mode=9;break;
             case "Inox":hex="BFC4D1";metal=.5f;if(key.StartsWith("02"))mode=7;break;
             case "Chrome":hex="E2E4EF";metal=.96f;break;
             case "Trim":hex="E4BF7F";metal=.68f;break;
             case "Casing":hex="4F5869";metal=.23f;break;
             case "Carbon":hex="222737";metal=.11f;break;
-            case "Piston":hex="EC233D";metal=.18f;break;
+            case "Piston":hex="E15B61";mode=8;break;
             case "Ruby":hex="FF364C";mode=6;break;
             case "Lamp":hex="FFF9E4";mode=6;break;
             case "Blue":hex="C1CDFF";mode=6;break;
@@ -148,6 +148,27 @@ public static class StudioBuild
         AssetDatabase.SaveAssets();
         Debug.Log("MARK SIX ASSEMBLED");
     }
+    // A conservative lower bound on sphere clearance. Check each imported plinth
+    // triangle separately since a single mesh can contain several stacked plates.
+    static List<Bounds> PlinthBounds(DrawMachine draw)
+    {
+        var bounds=new List<Bounds>();
+        foreach(var filter in draw.transform.Find("Plinth").GetComponentsInChildren<MeshFilter>()){
+            Mesh mesh=filter.sharedMesh;
+            var v=mesh.vertices;
+            var t=mesh.triangles;
+            for(int j=0;j<v.Length;j++)v[j]=filter.transform.TransformPoint(v[j]);
+            for(int j=0;j<t.Length;j+=3){
+                var b=new Bounds(v[t[j]],Vector3.zero);
+                b.Encapsulate(v[t[j+1]]);
+                b.Encapsulate(v[t[j+2]]);
+                if(b.max.y> -1.9f && b.min.z< -.49f)bounds.Add(b);
+            }
+        }
+        if(bounds.Count==0)throw new Exception("Missing plinth geometry");
+        return bounds;
+    }
+
     static void VerifyRolling(DrawMachine draw)
     {
         draw.ResetDraw(131,true);
@@ -156,6 +177,8 @@ public static class StudioBuild
         float SignedTurn(Vector3 a,Vector3 b)=>Mathf.Atan2(Vector3.Cross(a,b).z,Vector3.Dot(a,b));
         var before=new Vector3[49];
         var orientation=new Quaternion[49];
+        var plinth=PlinthBounds(draw);
+        float clearance=float.MaxValue;
         int rebounds=0,rolls=0;
         float slip=0,finalSpeed=0;
         for(int tick=1;tick<=9600 && !draw.Complete;tick++){
@@ -169,6 +192,13 @@ public static class StudioBuild
             if(current!=0 || previous!=0){
                 int i=(current!=0?current:previous)-1;
                 var ball=draw.balls[i];
+                if(ball.position.y< -1.25f){
+                    foreach(var plate in plinth){
+                        float gap=Mathf.Sqrt(plate.SqrDistance(ball.position))-ball.localScale.x;
+                        if(gap<.01f)throw new Exception($"Ball {i+1} too close to plinth at tick {tick}: {gap} m");
+                        clearance=Mathf.Min(clearance,gap);
+                    }
+                }
                 float turn=SignedTurn(orientation[i]*Vector3.right,ball.right);
                 Vector3 center=new Vector3(0,0,ball.position.z);
                 float arc=SignedTurn(before[i]-center,ball.position-center);
@@ -186,6 +216,7 @@ public static class StudioBuild
         }
         if(!draw.Complete || rolls!=7 || rebounds==0)throw new Exception("Rail sequence incomplete");
         if(finalSpeed>.05f)throw new Exception($"Drum still moving at {finalSpeed} m/s");
+        Debug.Log($"Minimum rail ball clearance above or in front of plinth: {clearance:F4} m");
         Debug.Log($"Rolling verified, {rolls} runs, worst slip {slip} m per step, max final speed {finalSpeed} m/s");
     }
 
@@ -214,7 +245,8 @@ public static class StudioBuild
         draw.Advance(3);Render("Mixing");
         draw.Advance(3);Render("Pickup");
         draw.Advance(1.5f);Render("Lift");
-        draw.Advance(40.1f);Render("Rail");
+        draw.Advance(4.53333f);Render("FirstBall");
+        draw.Advance(35.56667f);Render("Rail");
         draw.Advance(18.6f);Render("Extra");
         draw.Advance(5);
         VerifyRolling(draw);

@@ -124,11 +124,28 @@ Shader "MarkSix/Stage" {
      return float4(c,saturate((f+soft*.52+spec*.57)*_Tint.a));
     }
     if(_Mode==6)return float4(color,1);
+    // Only the raised shaft shows through the clear fixed guide. The cap stays silver.
+    if(_Mode==8){
+     float cap=smoothstep(-1.414,-1.398,i.local.y);
+     float shaft=smoothstep(-1.40,-1.35,p.y)*(1-cap);
+     float3 steel=lerp(float3(.63,.67,.73),environment(r),.57);
+     return float4(lerp(steel,color*(.84+.31*diff)+soft*.18,shaft)+spec*.35,1);
+    }
     float3 albedo=color*(.79+.29*diff+.08*n.y);
     float3 c=lerp(albedo,environment(r)*color*1.26,_Metal)+spec*.48+soft*.1+rim*.095;
+    if(_Mode==9){
+     // The white race is lit from above. Darken only where a ball touches it.
+     float d2=.1;
+     [loop] for(int k=0;k<49;k++){
+      float3 d=_Centers[k].xyz-p;
+      d2=min(d2,dot(d,d));
+     }
+     float contact=exp(-max(0,d2-.122*.122)*165);
+     c=min(c,.94)*float3(.986,.99,1)*(1-.54*contact);
+    }
     if(_Mode==7){
      c=lerp(c,color*(.72+.21*sin(7*r.x+2*r.z)+.09*sin(16*r.x)),.67);
-     c+=float3(.35,.018,.036)*exp(-abs(p.y+2)*5);
+     c+=float3(.24,.018,.036)*exp(-abs(p.y+2)*7)*saturate((-p.y-1.95)*6);
      c+=float3(.06,.092,.18)*exp(-abs(p.y+3.36)*2);
      c*=1-.52*exp(-abs(p.y+2.1)*6);
     }

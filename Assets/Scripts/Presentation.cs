@@ -35,7 +35,7 @@ public partial class DrawMachine
             case Shot.Rail:
                 focus=cameraMode==Shot.Director?Slot(index):new Vector3(-.47f,-1.36f,-.75f);
                 focus.y+=.09f;
-                eye=focus+new Vector3(.17f,.34f,-3.65f);
+                eye=focus+new Vector3(.54f,.87f,-3.65f);
                 height=cameraMode==Shot.Director?1.08f:1.79f;break;
             default:
                 eye=Quaternion.Euler(tilt,yaw,0)*Vector3.back*distance;

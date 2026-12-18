@@ -85,12 +85,17 @@ drum('Medallion','Logo',-3.94,1.24,.15,1.207,.076,.021,True)
 sweep('Halo','Lamp',1.249,.014,.012,(-3.94,1.319,.15))
 group('02 • Plinth')
 drum('Shell','Inox',0,0,-3.015,1.34,2.11,.055,top=1.15)
-for z,r,h,m in [(-4.035,1.39,.13,'Carbon'),(-3.93,1.352,.03,'Trim'),(-2.2,1.19,.062,'Chrome'),(-2.1,1.18,.1,'Carbon'),(-2.02,1.29,.065,'Chrome'),(-1.95,1.76,.115,'Crystal'),(-1.945,1.35,.103,'Casing'),(-1.87,1.37,.038,'Inox'),(-1.81,1.096,.09,'Carbon'),(-1.75,.86,.095,'Chrome'),(-1.65,.68,.18,'Inox'),(-1.555,.55,.04,'Ruby')]:
+for z,r,h,m in [(-4.035,1.39,.13,'Carbon'),(-3.93,1.352,.03,'Trim'),(-2.2,1.19,.062,'Chrome'),(-2.1,1.18,.1,'Carbon'),(-2.02,1.29,.065,'Chrome'),(-1.95,1.76,.115,'Crystal'),(-1.945,1.35,.103,'Casing'),(-1.895,1.37,.038,'Inox')]:
     drum('Turntable',m,0,0,z,r,h)
+# The rear bearing supports the two shoes and leaves a gap behind the front race.
+# Its frontmost edge is at -0.52, behind the race's rear lip at -0.57.
+for z,r,h,mat in [(-1.824,.90,.106,'Carbon'),(-1.742,.86,.065,'Chrome'),
+                  (-1.638,.76,.158,'Inox'),(-1.545,.62,.037,'Inox')]:
+    drum('Offset bearing',mat,0,.38,z,r,h)
 sweep('Scarlet edge','Ruby',1.75,.048,.058,(0,0,-1.98),False,b=.012)
 sweep('Edge specular','Lamp',1.764,.024,.009,(0,0,-1.949),False)
 for a in range(0,360,15):
-    drum('Socket','Chrome',1.28*sin(radians(a)),1.28*cos(radians(a)),-1.845,.027,.019)
+    drum('Socket','Chrome',1.28*sin(radians(a)),1.28*cos(radians(a)),-1.87,.027,.019)
 group('03 • Pneumatic chamber')
 bpy.ops.mesh.primitive_uv_sphere_add(segments=120,ring_count=80,radius=1.5)
 finish(bpy.context.object,'Blown acrylic','Globe')
@@ -100,14 +105,19 @@ for s in [-1,1]:
     box('Rear shoe','Chrome',s*.67,.76,-1.797,.21,.32,.095)
     box('Pivot','Inox',s*.67,.76,-.755,.18,.32,.16)
 for a in range(0,360,20):
-    drum('Air port','Chrome',.424*sin(radians(a)),.424*cos(radians(a)),-1.435,.055,.073)
-    drum('Nozzle','Carbon',.424*sin(radians(a)),.424*cos(radians(a)),-1.398,.036,.012,.003)
-drum('Manifold','Ruby',0,0,-1.499,.425,.124)
-drum('Guide','Crystal',0,0,.09,.16,3.18)
-for z in [-1.392,1.39,1.526]:
+    drum('Air port','Chrome',.424*sin(radians(a)),.424*cos(radians(a)),-1.499,.055,.073)
+    drum('Nozzle','Carbon',.424*sin(radians(a)),.424*cos(radians(a)),-1.464,.036,.012,.003)
+sweep('Manifold','Inox',.31,.31,.06,(0,0,-1.529),False,b=.009)
+sweep('Intake rim','Chrome',.173,.036,.03,(0,0,-1.514),False)
+sweep('Air diffuser','Crystal',.30,.26,.018,(0,0,-1.504),False)
+sweep('Guide','Crystal',.154,.012,2.87,(0,0,.055),False)
+for s in [-1,1]:
+    drum('Guide edge','Crystal',s*.158,0,.052,.01,2.84,.002)
+for z in [-1.459,1.39]:
     sweep('Coupling','Chrome',.159,.024,.042,(0,0,z),False)
-drum('Elevator','Piston',0,0,-2.86,.127,2.95)
+drum('Elevator','Piston',0,0,-2.86,.105,2.95)
 sweep('Seat','Piston',.115,.039,.036,(0,0,-1.38),False)
+drum('Seat face','Piston',0,0,-1.387,.116,.02,.003)
 group('04 • Loading magazine')
 for i in range(8):
     x=(i-3.5)*.258
@@ -124,18 +134,22 @@ for s in [-1,1]:
         drum('Cap screw','Chrome',s*.879,.298,z,.032,.044,.004,True)
 group('05 • Twin delivery tracks')
 for r,w,d,y,m in [(1.81,.09,.32,-.745,'Pearl'),(1.809,.078,.018,-.578,'Chrome'),(1.811,.068,.022,-.916,'Inox'),(1.667,.286,.02,-.59,'Crystal'),(1.664,.279,.014,-.906,'Crystal')]:
-    sweep('Race',m,r,w,d,(0,y,0),b=.006)
+    # Feed opening on the rear acrylic wall.
+    opening=5.5 if m=='Crystal' and y>-.7 else 0
+    sweep('Race',m,r,w,d,(0,y,0),start=opening,end=360-opening,b=.006)
 for y in [-.92,-.584]:
     for r in [1.527,1.772]:
-        sweep('Guard','Chrome',r,.011,0,(0,y,0),pipe=True)
+        opening=5.5 if y>-.7 else 0
+        sweep('Guard','Chrome',r,.011,0,(0,y,0),start=opening,end=360-opening,pipe=True)
 for a in range(0,360,15):
     x,z=sin(radians(a)),cos(radians(a))
     drum('Stud','Chrome',x*1.812,-.933,z*1.812,.021,.027,.004,True)
     if a%45==0:
-        box('Clamp','Crystal',x*1.806,-.41,z*1.806,.091,1.17,.117).rotation_euler.y=radians(a)
+        if a!=180: box('Clamp','Crystal',x*1.806,-.41,z*1.806,.091,1.17,.117).rotation_euler.y=radians(a)
         drum('Stud','Carbon',x*1.812,-.952,z*1.812,.01,.012,.002,True)
 box('Separator','Chrome',0,-.745,-1.659,.029,.319,.26)
-box('Transfer','Crystal',0,-.365,1.53,.33,.86,.048)
+# The bridge is tangent to the underside of a ball at the rail crown.
+box('Transfer','Crystal',0,-.429,1.497,.33,.528,.048)
 for s in [-1,1]:
     box('Switch','Crystal',s*.15,-.22,1.667,.017,.57,.28,.007)
 group('06 • Numbered ball blank')
