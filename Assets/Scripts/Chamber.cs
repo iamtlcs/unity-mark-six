@@ -170,7 +170,8 @@ public partial class DrawMachine
         float impulse=approach*(1+restitution)*(pair ? .5f : 1);
         Vector3 omega=pair?spin[i]+spin[j]:spin[i];
         Vector3 slip=relative+approach*n-Radius*Vector3.Cross(omega,n);
-        Vector3 friction=Vector3.ClampMagnitude(-slip/(pair?7f:3.5f),.22f*impulse);
+        float frictionCoefficient=pair ? .25f : .22f;
+        Vector3 friction=Vector3.ClampMagnitude(-slip/(pair?7f:3.5f),frictionCoefficient*impulse);
         Vector3 change=n*impulse+friction;
         Vector3 torque=Vector3.Cross(friction,n)*(2.5f/Radius);
         velocity[i]+=change;
