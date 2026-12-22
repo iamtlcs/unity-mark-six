@@ -39,6 +39,7 @@ public partial class DrawMachine : MonoBehaviour
 
     void Awake()
     {
+        LoadLanguage();
         Application.targetFrameRate=60;
         QualitySettings.vSyncCount=0;
         QualitySettings.antiAliasing=4;

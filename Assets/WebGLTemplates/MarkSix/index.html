@@ -1,12 +1,13 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-HK">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Mark Six · Draw studio</title>
 <style>
+@font-face{font-family:StudioHK;src:url("StreamingAssets/HeaderHK.ttf") format("truetype");font-display:swap;unicode-range:U+3000-9FFF,U+FF00-FFEF}
 *{box-sizing:border-box}
-body{margin:0;background:#090f19;color:#f4f7ff;font:14px system-ui,sans-serif}
+body{margin:0;background:#090f19;color:#f4f7ff;font:14px StudioHK,system-ui,sans-serif}
 main{height:100vh;height:100dvh;display:flex;flex-direction:column;background:#090f19}
 header{display:flex;align-items:center;gap:12px;padding:8px 16px;min-height:52px}
 strong{color:#f6ca81;letter-spacing:.12em;margin-right:auto}
@@ -41,8 +42,37 @@ const track=new Audio();
 track.loop=true;
 let playing=false, volume=.22;
 const title=document.querySelector('#music');
+let chinese=true, musicState='idle', inkpot=false;
+const tr=(en,hk)=>chinese?hk:en;
+function musicLabel(state){
+  musicState=state;
+  title.textContent=state==='error'?tr('Choose another file','請另選音樂'):
+    state==='tap'?tr('Tap game for music','按一下畫面播放音樂'):
+    state==='loaded'?(inkpot?'Inkpot · Shocking Blue':tr('Local track','已選音樂')):
+    tr('Local music','選擇音樂');
+}
+function fullscreenLabel(){
+  full.textContent=document.fullscreenElement?tr('Exit fullscreen','退出全螢幕'):tr('Fullscreen','全螢幕');
+}
+window.markSixLanguage=choice=>{
+  try {
+    if(choice<0)chinese=localStorage.getItem('MarkSix.zhHK')!=='0';
+    else {chinese=!!choice;localStorage.setItem('MarkSix.zhHK',String(choice))}
+  } catch {if(choice>=0)chinese=!!choice}
+  document.documentElement.lang=chinese?'zh-HK':'en';
+  document.title=tr('Mark Six · Draw studio','六合彩模擬攪珠');
+  document.querySelector('strong').textContent=tr('MARK SIX','六合彩');
+  document.querySelector('#note').textContent=tr('Simulated draw · No real money','模擬攪珠 · 並非真實投注');
+  document.querySelector('#file').setAttribute('aria-label',tr('Choose a local audio track','選擇裝置內的音樂'));
+  canvas.setAttribute('aria-label',tr('Mark Six lottery simulation','六合彩模擬攪珠'));
+  statusLine.textContent=tr('Loading the draw studio','正在載入攪珠室');
+  fullscreenLabel();
+  musicLabel(musicState);
+  return Number(chinese);
+};
+window.markSixLanguage(-1);
 function playMusic(){
-  if(track.src && playing && volume>0)track.play().catch(()=>{title.textContent='Tap game for music'});
+  if(track.src && playing && volume>0)track.play().catch(()=>{musicLabel('tap')});
 }
 window.markSixAudio=(state,level)=>{
   playing=state===1;
@@ -57,10 +87,10 @@ document.querySelector('#file').onchange=e=>{
   if(!file)return;
   if(track.src)URL.revokeObjectURL(track.src);
   track.src=URL.createObjectURL(file);
-  const name=/inkpot/i.test(file.name)?'Inkpot · Shocking Blue':'Local track';
-  title.textContent=name;
-  track.onplaying=()=>title.textContent=name;
-  track.onerror=()=>title.textContent='Choose another file';
+  inkpot=/inkpot/i.test(file.name);
+  musicLabel('loaded');
+  track.onplaying=()=>musicLabel('loaded');
+  track.onerror=()=>musicLabel('error');
   playMusic();
   canvas.focus();
 };
@@ -70,10 +100,10 @@ full.onclick=async()=>{
   else await document.querySelector('main').requestFullscreen();
   canvas.focus();
 };
-document.onfullscreenchange=()=>full.textContent=document.fullscreenElement?'Exit fullscreen':'Fullscreen';
+document.onfullscreenchange=fullscreenLabel;
 function fail(message){statusLine.textContent=String(message);document.querySelector('progress').hidden=true}
 </script>
-<script src="Build/{{{ LOADER_FILENAME }}}" onerror="fail('Unable to load Unity. Check the connection and reload.')"></script>
+<script src="Build/{{{ LOADER_FILENAME }}}" onerror="fail(tr('Unable to load Unity. Check the connection and reload.','無法載入遊戲，請檢查網絡連線並重新載入。'))"></script>
 <script>
 if(typeof createUnityInstance==='function')createUnityInstance(canvas,{
   dataUrl:'Build/{{{ DATA_FILENAME }}}',

@@ -63,7 +63,7 @@ public partial class DrawMachine
         var box=new Rect(right-360,bottom-69,360,60);
         Tile(box,Dark,12);
         Text(new Rect(box.x,box.y+3,360,28),"Inkpot  /  Shocking Blue",17,Gold);
-        Text(new Rect(box.x,box.y+28,360,25),"Instrumental loop   •   Written by Rob van Leeuwen",13,Light);
+        Text(new Rect(box.x,box.y+28,360,25),T("Instrumental loop   •   Written by Rob van Leeuwen","純音樂循環播放   •   作曲 Rob van Leeuwen"),13,Light);
         if(GUI.Button(box,GUIContent.none,GUIStyle.none))
             Application.OpenURL("https://www.youtube.com/watch?v=APJHp1ZmIj8");
     }

@@ -6,7 +6,17 @@
 
 [**Watch the full draw preview with sound**](Preview/MarkSix.mp4) · 35 seconds · MP4
 
+## 繁體中文（香港）
+
+預設以繁體中文顯示。按右上角的 **English** 或 **繁中** 可隨時切換語言，已選號碼及本期彩票會保留。
+
+按 **投注** 選擇號碼，或按 **電腦票** 隨機選號。單式選 6 個號碼，複式選 7 個或以上。選好倍數後，核對注數及投注額，再按 **確認模擬投注**。攪珠前可在 **我的彩票** 刪除彩票。按 **開始攪珠** 後即截止售票。攪珠完畢後，可在 **獎金分配** 查看頭獎至七獎的中獎注數及每注派彩。
+
+本遊戲只供模擬，並非真實投注。用語參考香港賽馬會的[六合彩投注方式](https://special.hkjc.com/e-win/zh-HK/betting-info/marksix/types-of-entry/)及[中獎資格](https://special.hkjc.com/e-win/zh-HK/betting-info/marksix/prize-qualification/)。
+
 ## Getting started
+
+The interface defaults to Hong Kong Traditional Chinese. Select **English** at the top right to switch languages. The browser and desktop player remember their preferences separately.
 
 Open **Build/MarkSix.exe** in Windows, or add this folder in Unity Hub using **Unity 6000.7.0f1**. Open **Assets/Scenes/MarkSix.unity**, press Play and click **Start draw**. Keep the player together with the rest of the Build folder.
 
@@ -84,3 +94,8 @@ The machine layout and direction were informed by the supplied photo and [draw s
 Press Start draw for music. Click the on-screen credit to visit the clip. F2 adjusts music volume and M mutes all audio. Pause suspends playback. The track fades out when the draw finishes.
 
 Unity reads a local WAV from `Music/Inkpot.wav` in the project root or beside the Windows executable. The recording is excluded from Git, player builds and the offline preview. Without it, machine sounds still work. Use an appropriately licensed recording for distribution.
+
+
+### Hong Kong font
+
+The UI uses subsets of [Noto Sans HK](https://github.com/google/fonts/tree/main/ofl/notosanshk) under the [SIL Open Font License](Assets/StreamingAssets/NotoSansHK-OFL.txt). After adding Chinese text, regenerate both font files with Python and fonttools by running `python ArtSource/HongKongFont.py "path/to/NotoSansHK[wght].ttf"`.

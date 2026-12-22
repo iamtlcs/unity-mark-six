@@ -112,8 +112,10 @@ public partial class DrawMachine
     GUIStyle type;
     void Text(Rect r,string s,int size,Color color,bool bold=true)
     {
+        bool useHK=zh || s=="繁中";
+        type.font=useHK?hkFont:null;
         type.fontSize=size;
-        type.fontStyle=bold?FontStyle.Bold:FontStyle.Normal;
+        type.fontStyle=bold && !useHK?FontStyle.Bold:FontStyle.Normal;
         type.normal.textColor=color;
         GUI.Label(r,s,type);
     }
@@ -138,8 +140,8 @@ public partial class DrawMachine
         Desk(x);
         MusicCredit(x+547,y);
         Tile(new Rect(x-547,y,1094,72),Dark,18);
-        string status=finished?"COMPLETE":paused?"PAUSED":!running?"READY":clock<0?"LOADED":clock<1.62f?"LOADING":carrier<0?(result.Count<7?"MIXING":"FINISHING"):RollingBall==0?"LIFTING":"ROLLING";
-        Text(new Rect(x-543,y+9,124,28),"MARK SIX",19,Light);
+        string status=finished?T("COMPLETE","攪珠完畢"):paused?T("PAUSED","已暫停"):!running?T("READY","準備就緒"):clock<0?T("LOADED","已裝球"):clock<1.62f?T("LOADING","放球中"):carrier<0?(result.Count<7?T("MIXING","攪珠中"):T("FINISHING","即將完成")):RollingBall==0?T("LIFTING","升球中"):T("ROLLING","滾動中");
+        Text(new Rect(x-543,y+9,124,28),T("MARK SIX","六合彩"),19,Light);
         Text(new Rect(x-543,y+36,124,24),status,12,Gold);
         Tile(new Rect(x-415,y+16,1,40),Hex("4E5664"),0);
         for(int i=0;i<7;i++){
@@ -150,13 +152,13 @@ public partial class DrawMachine
             Tile(new Rect(cx-r,y+36-r,2*r,2*r),extra?Gold:drawn?Paint(result[i]):Hex("4E5767"),r);
             float q=r-(drawn?4:1.5f);
             Tile(new Rect(cx-q,y+36-q,2*q,2*q),drawn?Light:Dark,q);
-            Text(new Rect(cx-22,y,44,72),drawn?result[i].ToString():extra?"EX":"–",drawn?22:extra?13:19,drawn?Dark:extra?Gold:Faint);
+            Text(new Rect(cx-22,y,44,72),drawn?result[i].ToString():extra?T("EX","特"):"–",drawn?22:extra?13:19,drawn?Dark:extra?Gold:Faint);
         }
-        if(Button(new Rect(x+35,y+14,130,44),!running?(finished?"New round":"Start draw"):paused?"Resume":"Pause",true))Toggle();
-        if(Button(new Rect(x+175,y+14,75,44),"Reset"))ResetDraw(seed);
-        if(Button(new Rect(x+260,y+14,115,44),names[(int)cameraMode]))NextCamera();
+        if(Button(new Rect(x+35,y+14,130,44),!running?(finished?T("New round","新一期"):T("Start draw","開始攪珠")):paused?T("Resume","繼續"):T("Pause","暫停"),true))Toggle();
+        if(Button(new Rect(x+175,y+14,75,44),T("Reset","重設")))ResetDraw(seed);
+        if(Button(new Rect(x+260,y+14,115,44),(zh?shots:names)[(int)cameraMode]))NextCamera();
         if(Button(new Rect(x+385,y+14,57,44),speed+"×"))speed=speed==1?2:speed==2?4:1;
-        if(Button(new Rect(x+452,y+14,80,44),muted?"Unmute":"Mute"))Sound();
+        if(Button(new Rect(x+452,y+14,80,44),muted?T("Unmute","有聲"):T("Mute","靜音")))Sound();
         GUI.matrix=Matrix4x4.identity;
     }
 }
