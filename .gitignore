@@ -3,7 +3,13 @@
 /[Uu]ser[Ss]ettings/
 /Logs/
 /obj/
-/Build/
+/Build/*
+!/Build/Web/
+/Build/Web/*
+!/Build/Web/index.html
+!/Build/Web/Build/
+!/Build/Web/StreamingAssets/
+/.vercel/
 *.log
 *.csproj
 *.sln*

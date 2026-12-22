@@ -32,6 +32,12 @@ python3 -m http.server 8765 --bind 127.0.0.1 --directory Build/Web
 
 [Open the local player](http://127.0.0.1:8765/). Use **Fullscreen** to expand the game. Landscape orientation gives the controls more room. Click **Local music** and choose a track from your device before starting a draw. The browser plays the file locally without uploading it. Music follows pause, mute and the volume slider in Debug. The web package includes the machine sounds and excludes the local song recording.
 
+### Vercel
+
+Import the GitHub repository with the **Other** preset, root directory `./` and production branch `main`. Leave build, install and output overrides off. No environment variables are required. [vercel.json](vercel.json) serves the prebuilt player from `Build/Web`. The fixed filenames require cache revalidation after each deployment.
+
+After changing the game, run `BuildWeb.cmd` and commit the updated `Build/Web` files alongside the source. Vercel deploys the committed player without running Unity. The Windows executable, release ZIP and local music stay outside the published directory.
+
 ### GitHub Pages
 
 After the workflow is on the default branch, set **Settings → Pages → Source** to **GitHub Actions**. Attach `Build/MarkSix-Web.zip` to a draft release before publishing it. The release workflow deploys only the Web player. Check the deployment URL in Actions. For this repository the expected path is `https://iamtlcs.github.io/unity-mark-six/`. This approach uses the locally built player and requires no Unity credentials on GitHub.
