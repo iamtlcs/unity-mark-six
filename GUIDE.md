@@ -1,6 +1,6 @@
 # Mark Six guide
 
-[Back to the README](README.md)
+[Back to the README](README.md) · [Build and deploy](DEPLOYMENT.md)
 
 ## Getting started
 
@@ -10,29 +10,9 @@ Open **Build/MarkSix.exe** in Windows, or add this folder in Unity Hub using **U
 
 ## Web player
 
-Use a browser with WebGL 2 enabled. On Windows, install Web Build Support for Unity 6000.7.0f1. With the Editor closed, run `BuildWeb.cmd` to generate `Build/Web` and `Build/MarkSix-Web.zip`. Alternatively, switch the active build profile to Web and choose **Mark Six → Build Web player** in Unity. Switch back to Windows before building the desktop player.
-
-Serve the generated folder over HTTP. For example, from the project root with Python 3 installed, run
-
-```sh
-python3 -m http.server 8765 --bind 127.0.0.1 --directory Build/Web
-```
+See the [build and deployment workflow](DEPLOYMENT.md) for local testing, Vercel, GitHub Pages and Windows builds.
 
 [Open the local player](http://127.0.0.1:8765/). Use **Fullscreen** to expand the game. Landscape orientation gives the controls more room. Click **Local music** and choose a track from your device before starting a draw. The browser plays the file locally without uploading it. Music follows pause, mute and the volume slider in Debug. The web package includes the machine sounds and excludes the local song recording.
-
-### Vercel
-
-Import the GitHub repository with the **Other** preset, root directory `./` and production branch `main`. Leave build, install and output overrides off. No custom environment variables are required. [vercel.json](vercel.json) runs `npm ci` and `npm run build` to package the committed `Build/Web` player in `dist`. Leave the output override off so Vercel serves `dist` rather than the standalone player. The fixed filenames require cache revalidation after each deployment.
-
-After changing the game, run `BuildWeb.cmd` and commit the updated `Build/Web` files alongside the source. Vercel deploys the committed player without running Unity. The Windows executable, release ZIP and local music stay outside the published directory.
-
-Enable [Web Analytics](https://vercel.com/docs/analytics/quickstart) and [Speed Insights](https://vercel.com/docs/speed-insights/quickstart) in the Vercel project dashboard. After deploying, open the production URL and check both dashboards. The integration uses default page and performance metrics. It records no custom events for tickets, draws or music.
-
-[BotID Basic](https://vercel.com/docs/botid/get-started) checks `POST /api/launch` before the Vercel player receives its launch settings. A bot verdict returns 403 and a verification failure returns 503. The launch check requires a Vercel deployment for live verification. Static Unity files remain public. The standalone player and GitHub Pages do not use these services.
-
-### GitHub Pages
-
-After the workflow is on the default branch, set **Settings → Pages → Source** to **GitHub Actions**. Attach `Build/MarkSix-Web.zip` to a draft release before publishing it. The release workflow deploys only the Web player. Check the deployment URL in Actions. For this repository the expected path is `https://iamtlcs.github.io/unity-mark-six/`. This approach uses the locally built player and requires no Unity credentials on GitHub.
 
 ## Controls
 
