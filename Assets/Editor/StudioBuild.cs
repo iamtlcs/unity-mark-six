@@ -312,6 +312,17 @@ public static class StudioBuild
     }
     public static void Test(){Assemble();Verify();}
     public static void Package(){Test();Build();}
+    [MenuItem("Mark Six/Build Web player")]
+    public static void Web()
+    {
+        if(EditorUserBuildSettings.activeBuildTarget!=BuildTarget.WebGL)
+            throw new Exception("Switch the active build profile to Web first.");
+        PlayerSettings.WebGL.template="PROJECT:MarkSix";
+        PlayerSettings.WebGL.compressionFormat=WebGLCompressionFormat.Disabled;
+        var report=BuildPipeline.BuildPlayer(new[]{ScenePath},"Build/Web",BuildTarget.WebGL,BuildOptions.None);
+        if(report.summary.result!=BuildResult.Succeeded)throw new Exception(report.summary.result.ToString());
+        Debug.Log("MARK SIX WEB BUILT");
+    }
     public static void Review(){Verify();Build();DrawPreview.Render();}
     [MenuItem("Mark Six/Build Windows player")]
     public static void Build()

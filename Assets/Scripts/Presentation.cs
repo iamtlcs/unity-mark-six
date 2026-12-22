@@ -75,7 +75,7 @@ public partial class DrawMachine
     void Controls()
     {
         if(Input.GetKeyDown(KeyCode.Escape)){
-            if(page!=Page.Closed)ShowPage(Page.Closed);else Application.Quit();
+            if(page!=Page.Closed)ShowPage(Page.Closed);else if(!Application.isEditor && Application.platform!=RuntimePlatform.WebGLPlayer)Application.Quit();
             return;
         }
         if(editing && !hide)return;

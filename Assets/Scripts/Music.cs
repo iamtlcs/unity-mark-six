@@ -8,6 +8,9 @@ public partial class DrawMachine
     AudioSource theme;
     float musicLevel=.22f;
     IEnumerator LoadTheme(){
+#if UNITY_WEBGL && !UNITY_EDITOR
+        yield break;
+#else
         // The recording stays outside Assets so it cannot be embedded in builds.
         string root=Path.GetDirectoryName(Application.dataPath);
         string file=Path.Combine(root,"Music","Inkpot.wav");
@@ -32,11 +35,28 @@ public partial class DrawMachine
             Debug.Log("Inkpot instrumental loaded, seconds "+clip.length);
             if(running && !paused)theme.Play();
         }
+#endif
     }
+#if UNITY_WEBGL && !UNITY_EDITOR
+    [System.Runtime.InteropServices.DllImport("__Internal")]
+    static extern void DrawMusic(int state,float level);
+    int lastState=-1;
+    float lastLevel=-1;
+#endif
     void UpdateTheme(){
+#if UNITY_WEBGL && !UNITY_EDITOR
+        int state=!running?0:paused?2:1;
+        float level=muted?0:musicLevel;
+        if(state!=lastState || level!=lastLevel){
+            DrawMusic(state,level);
+            lastState=state;
+            lastLevel=level;
+        }
+#else
         if(!theme || paused)return;
         theme.volume=Mathf.MoveTowards(theme.volume,running?musicLevel:0,Time.unscaledDeltaTime*.35f);
         if(!running && theme.volume==0 && theme.isPlaying)theme.Stop();
+#endif
     }
     void MusicCredit(float right,float bottom){
         if(!theme)return;

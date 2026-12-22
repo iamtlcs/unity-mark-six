@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mark Six · Draw studio</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090f19;color:#f4f7ff;font:14px system-ui,sans-serif}
+main{height:100vh;height:100dvh;display:flex;flex-direction:column;background:#090f19}
+header{display:flex;align-items:center;gap:12px;padding:8px 16px;min-height:52px}
+strong{color:#f6ca81;letter-spacing:.12em;margin-right:auto}
+button,label{background:#242e40;border:none;border-radius:8px;padding:9px 14px;color:inherit;font:inherit;cursor:pointer}
+button:hover,label:hover,label:focus-within{background:#40526b}
+input{position:absolute;width:1px;opacity:0}
+section{position:relative;min-height:0;flex:1}
+canvas{display:block;width:100%;height:100%;outline:none;touch-action:none}
+#load{position:absolute;inset:0;background:#111926;display:grid;place-content:center;text-align:center;color:#f6ca81}
+progress{accent-color:#66e0be;width:min(70vw,360px)}
+#note{color:#b8c0cf;font-size:12px}
+@media(max-width:760px),(max-height:520px){#note{display:none}header{min-height:34px;padding:3px 6px;gap:5px;font-size:12px}button,label{padding:5px 7px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<strong>MARK SIX</strong>
+<span id="note">Simulated draw · No real money</span>
+<label id="choose"><span id="music">Local music</span><input id="file" type="file" accept="audio/*" aria-label="Choose a local audio track"></label>
+<button id="full">Fullscreen</button>
+</header>
+<section>
+<canvas id="game" tabindex="0" aria-label="Mark Six lottery simulation"></canvas>
+<div id="load"><p id="status">Loading the draw studio</p><progress max="1" value="0"></progress></div>
+</section>
+</main>
+<script>
+const canvas=document.querySelector('canvas'), panel=document.querySelector('#load');
+const statusLine=document.querySelector('#status'), full=document.querySelector('#full');
+const track=new Audio();
+track.loop=true;
+let playing=false, volume=.22;
+const title=document.querySelector('#music');
+function playMusic(){
+  if(track.src && playing && volume>0)track.play().catch(()=>{title.textContent='Tap game for music'});
+}
+window.markSixAudio=(state,level)=>{
+  playing=state===1;
+  volume=level;
+  track.volume=level;
+  if(!playing || !level)track.pause();else playMusic();
+  if(!state && track.src)track.currentTime=0;
+};
+canvas.addEventListener('pointerdown',playMusic);
+document.querySelector('#file').onchange=e=>{
+  const file=e.target.files[0];
+  if(!file)return;
+  if(track.src)URL.revokeObjectURL(track.src);
+  track.src=URL.createObjectURL(file);
+  const name=/inkpot/i.test(file.name)?'Inkpot · Shocking Blue':'Local track';
+  title.textContent=name;
+  track.onplaying=()=>title.textContent=name;
+  track.onerror=()=>title.textContent='Choose another file';
+  playMusic();
+  canvas.focus();
+};
+if(!document.fullscreenEnabled)full.hidden=true;
+full.onclick=async()=>{
+  if(document.fullscreenElement)await document.exitFullscreen();
+  else await document.querySelector('main').requestFullscreen();
+  canvas.focus();
+};
+document.onfullscreenchange=()=>full.textContent=document.fullscreenElement?'Exit fullscreen':'Fullscreen';
+function fail(message){statusLine.textContent=String(message);document.querySelector('progress').hidden=true}
+</script>
+<script src="Build/{{{ LOADER_FILENAME }}}" onerror="fail('Unable to load Unity. Check the connection and reload.')"></script>
+<script>
+if(typeof createUnityInstance==='function')createUnityInstance(canvas,{
+  dataUrl:'Build/{{{ DATA_FILENAME }}}',
+  frameworkUrl:'Build/{{{ FRAMEWORK_FILENAME }}}',
+  codeUrl:'Build/{{{ CODE_FILENAME }}}',
+  companyName:'Mark Six',productName:'Draw studio',productVersion:'1.0',
+  devicePixelRatio:1
+},p=>document.querySelector('progress').value=p).then(()=>{
+  panel.remove();
+  canvas.focus();
+}).catch(fail);
+</script>
+</body>
+</html>

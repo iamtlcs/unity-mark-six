@@ -1,5 +1,7 @@
 # Mark Six
 
+[**Play in browser · local server**](http://127.0.0.1:8765/) · [Web setup](#web-player)
+
 [![Mark Six draw showing the first two balls and the extra ball](Preview/MarkSix.webp)](Preview/MarkSix.mp4)
 
 [**Watch the full draw preview with sound**](Preview/MarkSix.mp4) · 35 seconds · MP4
@@ -7,6 +9,22 @@
 ## Getting started
 
 Open **Build/MarkSix.exe** in Windows, or add this folder in Unity Hub using **Unity 6000.7.0f1**. Open **Assets/Scenes/MarkSix.unity**, press Play and click **Start draw**. Keep the player together with the rest of the Build folder.
+
+## Web player
+
+Use a browser with WebGL 2 enabled. On Windows, install Web Build Support for Unity 6000.7.0f1. With the Editor closed, run `BuildWeb.cmd` to generate `Build/Web` and `Build/MarkSix-Web.zip`. Alternatively, switch the active build profile to Web and choose **Mark Six → Build Web player** in Unity. Switch back to Windows before building the desktop player.
+
+Serve the generated folder over HTTP. For example, from the project root with Python 3 installed, run
+
+```sh
+python3 -m http.server 8765 --bind 127.0.0.1 --directory Build/Web
+```
+
+[Open the local player](http://127.0.0.1:8765/). Use **Fullscreen** to expand the game. Landscape orientation gives the controls more room. Click **Local music** and choose a track from your device before starting a draw. The browser plays the file locally without uploading it. Music follows pause, mute and the volume slider in Debug. The web package includes the machine sounds and excludes the local song recording.
+
+### GitHub Pages
+
+After the workflow is on the default branch, set **Settings → Pages → Source** to **GitHub Actions**. Attach `Build/MarkSix-Web.zip` to a draft release before publishing it. The release workflow deploys only the Web player. Check the deployment URL in Actions. For this repository the expected path is `https://iamtlcs.github.io/unity-mark-six/`. This approach uses the locally built player and requires no Unity credentials on GitHub.
 
 ## Controls
 
@@ -22,7 +40,7 @@ Open **Build/MarkSix.exe** in Windows, or add this folder in Unity Hub using **U
 | H | Hide or show the overlay |
 | M | Mute or unmute |
 | F2 | Toggle machine controls |
-| Esc | Close the panel or quit the player |
+| Esc | Close the panel or quit the Windows player |
 
 The left rail fills from the center outwards. The right rail holds the extra ball. The bottom strip lists numbers in draw order.
 
