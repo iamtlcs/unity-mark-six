@@ -31,9 +31,9 @@ jobs:
           for file in index.html Build/Web.{loader.js,framework.js,wasm,data} StreamingAssets/{HeaderHK.ttf,NotoSansHK-OFL.txt}; do
             test -s "$file" || { echo "Missing or empty $file"; exit 1; }
           done
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: Build/Web
-      - uses: actions/deploy-pages@v4
+      - uses: actions/deploy-pages@v5
         id: deployment
