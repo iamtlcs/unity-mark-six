@@ -4,7 +4,7 @@ A Unity simulation of Hong Kong’s Mark Six draw. Watch 49 balls mix in the dru
 
 [![Mark Six draw preview](Preview/MarkSix.webp)](Preview/MarkSix.mp4)
 
-[Watch with sound · 35 seconds](Preview/MarkSix.mp4) · [Player guide](GUIDE.md) · [Build and deploy](DEPLOYMENT.md)
+[**Play Mark Six · 開始遊戲**](https://iamtlcs.github.io/unity-mark-six/) · [Watch with sound · 35 seconds](Preview/MarkSix.mp4) · [Player guide](GUIDE.md) · [Build and deploy](DEPLOYMENT.md)
 
 ## 開始遊戲 · How to play
 

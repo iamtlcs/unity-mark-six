@@ -10,7 +10,7 @@ Open **Build/MarkSix.exe** in Windows, or add this folder in Unity Hub using **U
 
 ## Web player
 
-See the [build and deployment workflow](DEPLOYMENT.md) for local testing, Vercel, GitHub Pages and Windows builds.
+See the [build and deployment workflow](DEPLOYMENT.md) for local testing, GitHub Pages and Windows builds.
 
 [Open the local player](http://127.0.0.1:8765/). Use **Fullscreen** to expand the game. Landscape orientation gives the controls more room. Click **Local music** and choose a track from your device before starting a draw. The browser plays the file locally without uploading it. Music follows pause, mute and the volume slider in Debug. The web package includes the machine sounds and excludes the local song recording.
 

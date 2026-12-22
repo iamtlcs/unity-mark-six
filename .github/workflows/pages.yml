@@ -1,34 +1,39 @@
 name: Deploy Mark Six Web
 on:
-  release:
-    types: [published]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
 permissions:
   contents: read
   pages: write
   id-token: write
+
 concurrency:
   group: pages
   cancel-in-progress: false
+
 jobs:
   deploy:
-    if: contains(github.event.release.assets.*.name, 'MarkSix-Web.zip')
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Fetch the built player
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.release.tag_name }}
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: Build/Web
+      - name: Check player files
+        working-directory: Build/Web
         run: |
-          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern MarkSix-Web.zip
-          unzip -q MarkSix-Web.zip -d site
-          test -s site/index.html
-          test -s site/Build/Web.wasm
+          for file in index.html Build/Web.{loader.js,framework.js,wasm,data} StreamingAssets/{HeaderHK.ttf,NotoSansHK-OFL.txt}; do
+            test -s "$file" || { echo "Missing or empty $file"; exit 1; }
+          done
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
-          path: site
+          path: Build/Web
       - uses: actions/deploy-pages@v4
         id: deployment
