@@ -5,6 +5,7 @@
 [Play Mark Six](https://iamtlcs.github.io/unity-mark-six/) · [Check deployments](https://github.com/iamtlcs/unity-mark-six/actions/workflows/pages.yml)
 
 Every push to `main` publishes the committed `Build/Web` directory to GitHub Pages. Build Unity locally after changing the game, then commit the generated player and source together. Documentation-only changes can reuse the existing player.
+The [Git deployment opt-out](vercel.json) prevents the existing Vercel integration from deploying new pushes. GitHub Pages is the only deployment target.
 
 ## 1. Build the Web player
 
