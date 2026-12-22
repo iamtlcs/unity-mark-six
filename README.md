@@ -34,9 +34,13 @@ python3 -m http.server 8765 --bind 127.0.0.1 --directory Build/Web
 
 ### Vercel
 
-Import the GitHub repository with the **Other** preset, root directory `./` and production branch `main`. Leave build, install and output overrides off. No environment variables are required. [vercel.json](vercel.json) serves the prebuilt player from `Build/Web`. The fixed filenames require cache revalidation after each deployment.
+Import the GitHub repository with the **Other** preset, root directory `./` and production branch `main`. Leave build, install and output overrides off. No custom environment variables are required. [vercel.json](vercel.json) runs `npm ci` and `npm run build` to package the committed `Build/Web` player in `dist`. Leave the output override off so Vercel serves `dist` rather than the standalone player. The fixed filenames require cache revalidation after each deployment.
 
 After changing the game, run `BuildWeb.cmd` and commit the updated `Build/Web` files alongside the source. Vercel deploys the committed player without running Unity. The Windows executable, release ZIP and local music stay outside the published directory.
+
+Enable [Web Analytics](https://vercel.com/docs/analytics/quickstart) and [Speed Insights](https://vercel.com/docs/speed-insights/quickstart) in the Vercel project dashboard. After deploying, open the production URL and check both dashboards. The integration uses default page and performance metrics. It records no custom events for tickets, draws or music.
+
+[BotID Basic](https://vercel.com/docs/botid/get-started) checks `POST /api/launch` before the Vercel player receives its launch settings. A bot verdict returns 403 and a verification failure returns 503. The launch check requires a Vercel deployment for live verification. Static Unity files remain public. The standalone player and GitHub Pages do not use these services.
 
 ### GitHub Pages
 
